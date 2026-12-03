@@ -37,6 +37,11 @@ const TEMPLATE_PLACEHOLDER =
   "What the job should do, written like any job spec.\n" +
   "{{date}} becomes the day it fires, {{slug}} the job's name.";
 
+const AUTO_DONE_TITLE =
+  "when one of its jobs stops with no PR, no changes in its worktree and nothing waiting on you, " +
+  "kraken marks it done by itself instead of leaving it in BLOCKED; " +
+  "switching this on also takes the row's jobs that are already blocked";
+
 export interface PeriodicViewProps {
   /** Whether PERIODIC is the visible view: drives `hidden` and gates the poll. */
   active: boolean;
@@ -50,6 +55,7 @@ function PeriodicRow({
   nowMs,
   busy,
   onPause,
+  onAutoDone,
   onRun,
   onRemove,
 }: {
@@ -57,6 +63,7 @@ function PeriodicRow({
   nowMs: number;
   busy: boolean;
   onPause(): void;
+  onAutoDone(): void;
   onRun(): void;
   onRemove(): void;
 }) {
@@ -64,6 +71,20 @@ function PeriodicRow({
   // stray click on a row cannot drop it; nothing disarms it on a timer, since
   // the armed label is plain about what the next click does.
   const [armed, setArmed] = useState(false);
+  // A checkbox, not a fourth button: it is a setting of the row, and the
+  // dream row has it too.
+  const autoDone = (
+    <label className="pd-auto" title={AUTO_DONE_TITLE}>
+      <input
+        type="checkbox"
+        name="auto_done"
+        checked={row.auto_done}
+        disabled={busy}
+        onChange={onAutoDone}
+      />
+      <span>auto-done</span>
+    </label>
+  );
   return (
     <div
       className={"pd" + (row.enabled ? "" : " off") + (row.builtin ? " builtin" : "")}
@@ -104,6 +125,7 @@ function PeriodicRow({
             <button type="button" className="wl-btn" disabled={busy} onClick={onPause}>
               {row.enabled ? "pause" : "resume"}
             </button>
+            {autoDone}
           </div>
         </>
       ) : (
@@ -137,6 +159,7 @@ function PeriodicRow({
             >
               {armed ? "confirm delete" : "delete"}
             </button>
+            {autoDone}
           </div>
           <details className="pd-tpl">
             <summary>template</summary>
@@ -164,6 +187,7 @@ export function PeriodicView({ active, onToast }: PeriodicViewProps) {
   // buttons come back as soon as the server has answered the write itself.
   const [busy, setBusy] = useState<Set<string>>(() => new Set());
   const [form, setForm] = useState<PeriodicAddFields>(EMPTY_FORM);
+  const [formAutoDone, setFormAutoDone] = useState(false);
   const [adding, setAdding] = useState(false);
 
   const withBusy = async (name: string, op: () => Promise<void>) => {
@@ -179,7 +203,10 @@ export function PeriodicView({ active, onToast }: PeriodicViewProps) {
     }
   };
 
-  const runOp = (name: string, op: "pause" | "resume" | "remove") =>
+  const runOp = (
+    name: string,
+    op: "pause" | "resume" | "remove" | "auto-done-on" | "auto-done-off",
+  ) =>
     withBusy(name, async () => {
       try {
         await periodicOp(op, name);
@@ -212,6 +239,14 @@ export function PeriodicView({ active, onToast }: PeriodicViewProps) {
     setAdding(true);
     try {
       await addPeriodic({ ...form });
+      if (formAutoDone) {
+        // its own op: the add body is the row's strings and nothing else
+        try {
+          await periodicOp("auto-done-on", form.name.trim());
+        } catch (e) {
+          onToast(`✕ added ${form.name.trim()}, but auto-done could not be turned on: ${errText(e)}`);
+        }
+      }
     } catch (e) {
       // keep what was typed: the usual refusal is one field to fix
       onToast(`✕ add: ${errText(e)}`);
@@ -220,6 +255,7 @@ export function PeriodicView({ active, onToast }: PeriodicViewProps) {
       setAdding(false);
     }
     setForm(EMPTY_FORM);
+    setFormAutoDone(false);
     void poll.refetch();
   };
 
@@ -248,6 +284,9 @@ export function PeriodicView({ active, onToast }: PeriodicViewProps) {
                 nowMs={nowMs}
                 busy={busy.has(r.name)}
                 onPause={() => void runOp(r.name, r.enabled ? "pause" : "resume")}
+                onAutoDone={() =>
+                  void runOp(r.name, r.auto_done ? "auto-done-off" : "auto-done-on")
+                }
                 onRun={() => void runNow(r.name)}
                 onRemove={() => void runOp(r.name, "remove")}
               />
@@ -332,6 +371,15 @@ export function PeriodicView({ active, onToast }: PeriodicViewProps) {
             <button type="submit" className="wl-btn" disabled={adding}>
               add
             </button>
+            <label className="pd-auto" title={AUTO_DONE_TITLE}>
+              <input
+                type="checkbox"
+                name="auto_done"
+                checked={formAutoDone}
+                onChange={(ev) => setFormAutoDone(ev.target.checked)}
+              />
+              <span>auto-done</span>
+            </label>
           </div>
         </form>
       </section>

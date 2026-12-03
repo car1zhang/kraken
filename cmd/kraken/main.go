@@ -238,7 +238,7 @@ Commands:
                       <url-or-label> drops one; clear <slug> drops them all
                       (do this after the manual-test gate passes — teardown
                       does it anyway). get prints {"stack": [...]} as JSON.
-  k periodic add|list|run|pause|resume|rm ...
+  k periodic add|list|run|pause|resume|autodone|rm ...
                       jobs kraken creates and starts by itself on a schedule,
                       proxied the same way as 'k questions'. add <name>
                       --prefix <slug> stores a job template (--file
@@ -254,8 +254,12 @@ Commands:
                       resumed, not run or removed. run <name> fires one now
                       as <prefix>-<date>-run. pause <name> and resume <name>
                       stop and restart the schedule, and a resumed job skips
-                      a time that passed while it was paused. rm <name>
-                      deletes the schedule and leaves its jobs alone.
+                      a time that passed while it was paused. autodone <name>
+                      on|off (or --auto-done on add) lets kraken mark that
+                      schedule's jobs done by itself when one stops having
+                      opened no PR and with nothing waiting on you; dream
+                      takes it too. rm <name> deletes the schedule and
+                      leaves its jobs alone.
   k artifacts get <slug> [name]
   k artifacts get --archived <slug> [name]
                       read any job's artifacts — a sibling's, or a torn-down

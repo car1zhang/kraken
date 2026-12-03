@@ -926,7 +926,7 @@ export const addPeriodic = (fields: PeriodicAddFields): Promise<unknown> =>
   postJSON<unknown>("/api/periodic", { op: "add", ...fields });
 
 export const periodicOp = (
-  op: "pause" | "resume" | "remove",
+  op: "pause" | "resume" | "remove" | "auto-done-on" | "auto-done-off",
   name: string,
 ): Promise<unknown> => postJSON<unknown>("/api/periodic", { op, name });
 

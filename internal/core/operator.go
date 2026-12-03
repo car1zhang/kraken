@@ -553,6 +553,16 @@ func denylistIndex(t string) int {
 	return best
 }
 
+// MachineTyped reports whether a user record's text was put into the pane by
+// something other than a person at the keyboard: it opens with a tag Claude
+// Code wraps its own records in, with the relayed line a teammate's delivery
+// carries first, or with an OperatorDenylist text (anchored at the start: a
+// bump glued onto a draft the operator was typing still counts as typed).
+func MachineTyped(text string) bool {
+	t := strings.TrimSpace(text)
+	return strings.HasPrefix(t, "<") || strings.HasPrefix(t, relayedPrefix) || denylistIndex(t) == 0
+}
+
 // cellNameParts splits a munged project dir into its cell slug and repo:
 // the text between `-kraken-cells-` and the first `-wt-`, and the text after
 // that `-wt-`. A dir that is not a cell's yields "", "".

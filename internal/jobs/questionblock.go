@@ -19,8 +19,9 @@ import (
 // names the open P0 instead of the generic "see the board".
 
 // notifyBlocked sends the "blocked" notification for j. One function for the
-// tick's two senders: the tick's confirmed state write into blocked, and the
-// frozen thaw's follow-up for a turn no tick saw as working (jobfreeze.go).
+// tick's three senders: the tick's confirmed state write into blocked, the
+// frozen thaw's follow-up for a turn no tick saw as working (jobfreeze.go),
+// and the auto-done pass's held-back notification (autodone.go).
 func notifyBlocked(j *Job) {
 	notify("kraken ⏸ "+j.Slug, blockedNotifyBody(jobQuestionRows(j)))
 }

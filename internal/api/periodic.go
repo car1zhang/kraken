@@ -27,6 +27,7 @@ type webPeriodic struct {
 	Every     string   `json:"every"` // an interval row's `2h`; "" for a calendar row
 	Cadence   string   `json:"cadence"`
 	Enabled   bool     `json:"enabled"`
+	AutoDone  bool     `json:"auto_done"` // its jobs are marked done by the daemon when they stop with no PR
 	Builtin   bool     `json:"builtin"`
 	Template  string   `json:"template"`
 	LastDate  string   `json:"last_date"`
@@ -64,7 +65,7 @@ func webPeriodicFrom(p store.PeriodicJob, builtin bool, nextDue int64) webPeriod
 	return webPeriodic{
 		Name: p.Name, Prefix: p.Prefix,
 		At: at, Days: days, Every: jobs.FormatInterval(p.EveryMinutes), Cadence: jobs.PeriodicCadenceString(p),
-		Enabled: p.Enabled, Builtin: builtin, Template: p.Template,
+		Enabled: p.Enabled, AutoDone: p.AutoDone, Builtin: builtin, Template: p.Template,
 		LastDate: p.LastDate, LastSlug: p.LastSlug, LastNote: p.LastNote, LastAt: p.LastAt,
 		NextDue: nextDue, CreatedAt: p.CreatedAt,
 	}
@@ -146,6 +147,14 @@ func periodicPost(w http.ResponseWriter, r *http.Request) {
 		}
 		util.LogEvent("web", "info", "periodic", req.Op+" "+p.Name)
 		webJSON(w, http.StatusOK, map[string]any{"ok": true, "periodic": webPeriodicStored(p, now)})
+	case "auto-done-on", "auto-done-off":
+		p, err := jobs.SetPeriodicAutoDone(req.Name, req.Op == "auto-done-on", now)
+		if err != nil {
+			periodicError(w, req.Op, req.Name, err)
+			return
+		}
+		util.LogEvent("web", "info", "periodic", req.Op+" "+p.Name)
+		webJSON(w, http.StatusOK, map[string]any{"ok": true, "periodic": webPeriodicStored(p, now)})
 	case "run":
 		run, err := periodicRunFunc(req.Name, now)
 		if err != nil {
@@ -161,7 +170,7 @@ func periodicPost(w http.ResponseWriter, r *http.Request) {
 		util.LogEvent("web", "info", "periodic", "removed "+req.Name)
 		webJSON(w, http.StatusOK, map[string]any{"ok": true})
 	default:
-		webJSON(w, http.StatusBadRequest, map[string]string{"error": "unknown op " + quoteOp(req.Op) + "; use add, pause, resume, run or remove"})
+		webJSON(w, http.StatusBadRequest, map[string]string{"error": "unknown op " + quoteOp(req.Op) + "; use add, pause, resume, auto-done-on, auto-done-off, run or remove"})
 	}
 }
 

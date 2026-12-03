@@ -315,6 +315,20 @@ type daemonState struct {
 	// only: losing it on a restart costs that one notification, and the card
 	// is already back in the blocked column.
 	ThawPending map[int64]int
+	// AutoDone is the auto-done pass's clock (autodone.go): when each job's
+	// current unbroken blocked stretch began (job id → entry), and whether
+	// the pass has already answered for it. Dropped on any reading other
+	// than a live blocked cell and pruned with ThawPending. In-process only:
+	// a restart starts the settle window again, which delays an auto-done by
+	// two minutes and loses nothing.
+	AutoDone map[int64]*autoDoneWatch
+	// AutoDoneHeld marks a job whose blocked notification the tick held back
+	// because its periodic row may mark it done by itself (job id → true).
+	// The auto-done pass sends the notification when it does not mark the
+	// job done; a working reading drops the mark. In-process only: after a
+	// restart autoDoneTrack holds a blocked candidate again, so a job the
+	// pass then leaves is still announced.
+	AutoDoneHeld map[int64]bool
 	// TokenScan throttles tokensPass over jobs with no live cell (slug →
 	// unix millis of the last sum). In-process only, like the dedup maps
 	// above: losing it on a restart costs one extra sum per job, which is a
@@ -359,6 +373,8 @@ func newDaemon() *daemonState {
 		ArtifactSyncState: map[string]string{},
 		BlockedSince:      map[string]int{},
 		ThawPending:       map[int64]int{},
+		AutoDone:          map[int64]*autoDoneWatch{},
+		AutoDoneHeld:      map[int64]bool{},
 		TokenScan:         map[string]int64{},
 		PRScan:            map[string]int64{},
 	}
@@ -399,6 +415,16 @@ func (d *daemonState) pruneArtifactSyncState(jobs []*Job) {
 	for id := range d.ThawPending {
 		if !trackedIDs[id] {
 			delete(d.ThawPending, id)
+		}
+	}
+	for id := range d.AutoDone {
+		if !trackedIDs[id] {
+			delete(d.AutoDone, id)
+		}
+	}
+	for id := range d.AutoDoneHeld {
+		if !trackedIDs[id] {
+			delete(d.AutoDoneHeld, id)
 		}
 	}
 }
@@ -938,6 +964,7 @@ func (d *daemonState) tick(mirror bool) (int, error) {
 		// block on the same job would then never notify again.
 		if st == "working" {
 			delete(d.Notified, "blocked:"+j.Slug)
+			delete(d.AutoDoneHeld, j.ID)
 		}
 		if (st == "working" || st == "blocked") && st != j.State {
 			prev := j.State
@@ -954,11 +981,18 @@ func (d *daemonState) tick(mirror bool) (int, error) {
 			}
 			if st == "blocked" {
 				key := "blocked:" + j.Slug
+				// A job its periodic row may still mark done by itself keeps
+				// this notification back: the auto-done pass either marks it
+				// done, which needs no one, or sends it (autodone.go).
 				if d.Notified[key] == 0 {
-					if !mirror {
-						notifyBlocked(j)
+					if d.holdForAutoDone(j, mirror) {
+						d.AutoDoneHeld[j.ID] = true
+					} else {
+						if !mirror {
+							notifyBlocked(j)
+						}
+						d.Notified[key] = now.Unix()
 					}
-					d.Notified[key] = now.Unix()
 				}
 			}
 		}
@@ -992,6 +1026,9 @@ func (d *daemonState) tick(mirror bool) (int, error) {
 				d.LoadJudge = newLoadJudgeState()
 			}
 			d.LoadJudge.loadJudgePass(j, st, isLive, all, now, d.tickN, func(l, e, m string) { dlogEvent(l, e, "%s", m) })
+			// the auto-done pass's clock (autodone.go); the pass itself runs
+			// after every other per-cell pass below
+			d.autoDoneTrack(j, st, isLive, now)
 		}
 	}
 
@@ -1129,6 +1166,12 @@ func (d *daemonState) tick(mirror bool) (int, error) {
 				d.standingLimitRescue(a, st, all, live, standingNow)
 			}
 		}
+		// auto-done (autodone.go): a job fired by a periodic row with the
+		// setting on, stopped for the settle window with no PR and nothing
+		// for the operator to act on, is marked done here. Last in this
+		// block because it tears a cell down, and every pass above read this
+		// tick's snapshot of which cells are live.
+		d.autoDonePass(jobs, all, now)
 	}
 
 	// token pass (every tick, self-paced internally — see tokensPass): keep
