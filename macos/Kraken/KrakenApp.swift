@@ -601,7 +601,10 @@ struct BoardWebView: NSViewRepresentable {
         // window.open / target=_blank — the SPA's `↗ tab`, PR chips, every
         // markdown link. A web view with no UI delegate drops these SILENTLY;
         // a shell has no tabs, so the default browser is the only right
-        // answer.
+        // answer. A link to this app's own server (an artifact's `↗ tab`)
+        // goes out wrapped in the owner link: the browser holds no
+        // kraken_owner cookie of its own, and the server refuses it without
+        // one. Every other host's link goes out as it is, without the key.
         func webView(
             _ webView: WKWebView,
             createWebViewWith configuration: WKWebViewConfiguration,
@@ -609,7 +612,8 @@ struct BoardWebView: NSViewRepresentable {
             windowFeatures: WKWindowFeatures
         ) -> WKWebView? {
             if let target = navigationAction.request.url {
-                NSWorkspace.shared.open(target)
+                let onServer = target.scheme?.hasPrefix("http") == true && isServerHost(target.host())
+                NSWorkspace.shared.open(onServer ? OwnerKey.handoffURL(for: target, key: OwnerKey.read()) : target)
             }
             return nil
         }
