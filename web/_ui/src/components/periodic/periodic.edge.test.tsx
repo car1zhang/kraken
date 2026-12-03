@@ -41,6 +41,7 @@ const periodicEdgeRow = (over: Partial<WebPeriodic> = {}): WebPeriodic => ({
   every: "",
   cadence: "daily 09:00",
   enabled: true,
+  auto_done: false,
   builtin: false,
   template: "---\nrepo: kraken\n---\nbody\n",
   last_date: "",

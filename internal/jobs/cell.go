@@ -2606,6 +2606,9 @@ func DoneJob(j *Job, outcome string) ([]string, error) {
 	if err := WriteJobFields(j, fields...); err != nil {
 		return msgs, fmt.Errorf("cell torn down, but state write failed: %v", err)
 	}
+	// A done job is no longer its periodic row's to mark done (autodone.go):
+	// reactivated, it must not be torn down again by the daemon.
+	unlinkPeriodicJob(ActiveStore(), j)
 	// The job's mind run: queued only once the done write landed, and never
 	// able to fail Done — a queue failure is one event (mindrun.go).
 	enqueueDoneMindRun(j)
@@ -2779,6 +2782,9 @@ func ReactivateJob(j *Job, session, message string) error {
 	if err := checkCellIdentity(j); err != nil {
 		return err
 	}
+	// someone brought this job back on purpose: the auto-done pass never
+	// takes it away again (autodone.go)
+	unlinkPeriodicJob(ActiveStore(), j)
 	if session == "" {
 		session = j.Session
 	}

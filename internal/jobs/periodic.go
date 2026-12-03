@@ -482,6 +482,27 @@ func SetPeriodicPaused(name string, paused bool, now time.Time) (*store.Periodic
 	return st.GetPeriodicJob(name)
 }
 
+// SetPeriodicAutoDone turns a row's auto-done setting on or off (autodone.go):
+// on, a job the row fires is marked done by the daemon when it stops having
+// opened no PR. The setting is read when a job stops, so it also covers jobs
+// the row fired before it was switched. The dream row takes it like any other.
+func SetPeriodicAutoDone(name string, on bool, now time.Time) (*store.PeriodicJob, error) {
+	st, err := periodicStore()
+	if err != nil {
+		return nil, err
+	}
+	if isBuiltinPeriodic(name) {
+		name = PeriodicBuiltinDream
+		if err := ensureDreamRow(st, now); err != nil {
+			return nil, err
+		}
+	}
+	if err := st.SetPeriodicAutoDone(name, on); err != nil {
+		return nil, err
+	}
+	return st.GetPeriodicJob(name)
+}
+
 // RemovePeriodic deletes a row. The jobs it fired stay as they are.
 func RemovePeriodic(name string) error {
 	if isBuiltinPeriodic(name) {
@@ -541,6 +562,8 @@ func RunPeriodicNow(name string, now time.Time) (PeriodicRun, error) {
 		return PeriodicRun{}, fmt.Errorf("no free run slug for %s today", p.Prefix)
 	}
 	dlogEvent("info", "periodic-run", "periodic %s: run now created %s", name, j.Slug)
+	// a manual run is the row's job like a scheduled one, auto-done included
+	linkPeriodicJob(st, j, p.ID)
 	if err := periodicSubmit(j); err != nil {
 		dlogEvent("error", "periodic-run-failed", "periodic %s: %s created but could not start: %v", name, j.Slug, err)
 		return PeriodicRun{Slug: j.Slug, Note: err.Error()}, nil
@@ -690,15 +713,24 @@ func periodicPass(now time.Time, start func(*Job) bool) int {
 			continue
 		}
 		p = *fresh
+		// Both firings call start only with the job they just created, so
+		// this is where the job is linked to its row for the auto-done pass
+		// (autodone.go). Before the start, so a job that stays a draft and is
+		// submitted by hand later is linked too.
+		rowID := p.ID
+		startLinked := func(j *Job) bool {
+			linkPeriodicJob(st, j, rowID)
+			return start(j)
+		}
 		var slug, note string
 		var ok bool
 		if p.Name == PeriodicBuiltinDream {
 			var decided bool
-			if slug, note, ok, decided = fireDream(now, start); !decided {
+			if slug, note, ok, decided = fireDream(now, startLinked); !decided {
 				continue // the pass could not answer; the next tick asks again
 			}
 		} else {
-			slug, note, ok = firePeriodic(st, p, now, start)
+			slug, note, ok = firePeriodic(st, p, now, startLinked)
 		}
 		if ok {
 			started++

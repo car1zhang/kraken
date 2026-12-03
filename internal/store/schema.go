@@ -130,7 +130,10 @@ import (
 // Version 42 adds periodic_jobs: the stored templates the daemon tick turns
 // into a job on each cadence day or every fixed interval (see
 // periodicJobsTable and store/periodic.go).
-const schemaVersion = 42
+// Version 43 adds periodic_jobs.auto_done: the per-row setting that lets the
+// daemon mark a row's job done when it stops with no PR (see
+// schemaV43AutoDone).
+const schemaVersion = 43
 
 // schemaV1 creates all nine tables plus kv. Exact DDL (types, indexes) was
 // left to this package by the spec; shapes below mirror the spec's Data
@@ -2406,6 +2409,33 @@ var migrations = map[int]migrationStep{
 	40: {sql: jobMessagesTable},
 	41: {hook: migrateV41Frozen},
 	42: {sql: periodicJobsTable},
+	43: {hook: migrateV43AutoDone},
+}
+
+// schemaV43AutoDone is v43's one ALTER: periodic_jobs.auto_done, 1 when the
+// daemon may mark a job this row fired done by itself (the job stopped and
+// opened no PR; internal/jobs/autodone.go), 0 for a row whose jobs wait for
+// the operator like any other. Every existing row gets 0.
+//
+// Run by migrateV43AutoDone behind a column probe, v41's reason: ADD COLUMN
+// has no IF NOT EXISTS form, and several migration tests age a fresh
+// database by resetting user_version alone.
+const schemaV43AutoDone = `ALTER TABLE periodic_jobs ADD COLUMN auto_done INTEGER NOT NULL DEFAULT 0;`
+
+// migrateV43AutoDone is migrations[43]'s hook: add periodic_jobs.auto_done
+// unless it is already there.
+func migrateV43AutoDone(tx *sql.Tx) error {
+	var n int
+	if err := tx.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('periodic_jobs') WHERE name = 'auto_done'`).Scan(&n); err != nil {
+		return fmt.Errorf("probe periodic_jobs.auto_done: %w", err)
+	}
+	if n > 0 {
+		return nil
+	}
+	if _, err := tx.Exec(schemaV43AutoDone); err != nil {
+		return fmt.Errorf("add periodic_jobs.auto_done: %w", err)
+	}
+	return nil
 }
 
 // schemaV41Frozen is v41's one ALTER: jobs.frozen_at, the unix-millis stamp

@@ -3256,6 +3256,11 @@ button.spawn-chip.spawn-draft:hover { background: color-mix(in srgb, var(--ac) 1
 .pd-prefix { color: var(--fg); }
 .pd-note { font-size: 9.5px; color: var(--muted); font-style: italic; padding: 8px 11px 10px; }
 .pd-ctrl { display: flex; align-items: center; gap: 6px; padding: 9px 11px; }
+.pd-auto {
+  display: inline-flex; align-items: center; gap: 5px; margin-left: 6px;
+  font: 9.5px var(--mono); color: var(--muted); cursor: pointer;
+}
+.pd-auto input { width: auto; padding: 0; margin: 0; accent-color: var(--ac); }
 .wl-btn.pd-del.armed { color: var(--ac2); border-color: var(--ac2); background: color-mix(in srgb, var(--ac2) 9%, transparent); }
 .pd-tpl { border-top: 1px solid var(--divider); }
 .pd-tpl summary {
@@ -3283,6 +3288,9 @@ button.spawn-chip.spawn-draft:hover { background: color-mix(in srgb, var(--ac) 1
 .pd-form input:focus, .pd-form textarea:focus { outline: none; border-color: var(--ac); box-shadow: var(--glow); }
 .pd-form input::placeholder, .pd-form textarea::placeholder { color: var(--muted); opacity: 1; }
 .pd-form .pd-ctrl { padding: 0; }
+.pd-form .pd-auto { display: inline-flex; flex-direction: row; gap: 5px; }
+.pd-form .pd-auto input { width: auto; padding: 0; border: 0; background: none; }
+.pd-form .pd-auto > span { font: 9.5px var(--mono); letter-spacing: 0; text-transform: none; color: var(--muted); }
 
 @media (max-width: 900px) { .periodicview { grid-template-columns: 1fr; height: auto; } }
 

@@ -11,7 +11,7 @@ import (
 	"kraken/internal/util"
 )
 
-// cmd_periodic.go — `k periodic add|list|run|pause|resume|rm`: periodic jobs,
+// cmd_periodic.go — `k periodic add|list|run|pause|resume|autodone|rm`: periodic jobs,
 // the stored templates the daemon turns into jobs on a cadence (a time of
 // day on chosen days, or a fixed interval; internal/jobs/periodic.go),
 // proxied to kraken serve's GET/POST /api/periodic
@@ -27,9 +27,9 @@ import (
 //
 // It NEVER opens kraken.db: only kraken serve writes it.
 
-const periodicUsage = "usage: k periodic add|list|run|pause|resume|rm ..."
+const periodicUsage = "usage: k periodic add|list|run|pause|resume|autodone|rm ..."
 
-const periodicAddUsage = "usage: k periodic add <name> --prefix <slug> (--at <HH:MM> [--days daily|weekdays|mon,wed,...] | --every <30m|2h|3d|1w>) [--file <template.md>] (template on stdin when no --file)"
+const periodicAddUsage = "usage: k periodic add <name> --prefix <slug> (--at <HH:MM> [--days daily|weekdays|mon,wed,...] | --every <30m|2h|3d|1w>) [--auto-done] [--file <template.md>] (template on stdin when no --file)"
 
 // periodicRunTimeout is the run op's client timeout. The server submits the
 // job inside the request, and starting a cell (worktree, tmux, spawn) can
@@ -39,6 +39,7 @@ const periodicRunTimeout = 60 * time.Second
 // periodicAddArgs is one parsed `add`.
 type periodicAddArgs struct {
 	name, prefix, at, days, every, file string
+	autoDone                            bool
 }
 
 func cmdPeriodic(args []string) {
@@ -73,6 +74,23 @@ func cmdPeriodic(args []string) {
 			util.Die("%v", err)
 		}
 		fmt.Fprintf(os.Stderr, "periodic job added: %s\n", a.name)
+		if a.autoDone {
+			// a second write: the add op's body is all strings, and the
+			// setting has its own op
+			if _, err := qfPost("/api/periodic", map[string]any{"op": "auto-done-on", "name": a.name}); err != nil {
+				util.Die("added %s, but auto-done could not be turned on: %v", a.name, err)
+			}
+			fmt.Fprintf(os.Stderr, "auto-done on: %s\n", a.name)
+		}
+	case "autodone":
+		if len(rest) != 2 || strings.TrimSpace(rest[0]) == "" || (rest[1] != "on" && rest[1] != "off") {
+			util.Die("usage: k periodic autodone <name> on|off")
+		}
+		name := strings.TrimSpace(rest[0])
+		if _, err := qfPost("/api/periodic", map[string]any{"op": "auto-done-" + rest[1], "name": name}); err != nil {
+			util.Die("%v", err)
+		}
+		fmt.Fprintf(os.Stderr, "auto-done %s: %s\n", rest[1], name)
 	case "pause", "resume":
 		name, err := parsePeriodicName(rest, op)
 		if err != nil {
@@ -134,6 +152,11 @@ func parsePeriodicAdd(args []string) (periodicAddArgs, error) {
 		arg := args[i]
 		if !strings.HasPrefix(arg, "--") {
 			return a, fmt.Errorf("%s (unexpected argument %q)", periodicAddUsage, arg)
+		}
+		if arg == "--auto-done" {
+			// the one flag with no value
+			a.autoDone = true
+			continue
 		}
 		flag, val, inline := strings.Cut(arg, "=")
 		var dst *string

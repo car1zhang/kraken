@@ -782,6 +782,8 @@ export interface WebPeriodic {
   every: string;
   cadence: string;
   enabled: boolean;
+  /** Its jobs are marked done by the daemon when they stop having opened no PR. */
+  auto_done: boolean;
   /** True for the dream row, which can be paused and resumed but not run or deleted. */
   builtin: boolean;
   template: string;

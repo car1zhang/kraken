@@ -19,7 +19,7 @@ _k() {
         'watchlist:cell-side verb — read/write the dream loop'"'"'s watch items, via kraken serve'
         'load:read a blocked job'"'"'s unblock/scope estimate (the daemon'"'"'s Jev judgment), via kraken serve'
         'stack:cell-side verb — register the manual-test URLs a cell spun up, via kraken serve'
-        'periodic:jobs kraken creates and starts on a schedule (add/list/run/pause/resume/rm), via kraken serve'
+        'periodic:jobs kraken creates and starts on a schedule (add/list/run/pause/resume/autodone/rm), via kraken serve'
         'mm:the mental model — carl'"'"'s mark/drop/note, the drill-down reads, mind runs and read marks, contradiction flags'
         'slack:iris-side verb — read/ack the Slack intake inbox via kraken serve'
         'job:iris-side verb — list/read jobs and write a draft via kraken serve'
@@ -206,6 +206,7 @@ _k() {
                     'run:fire one now, as <prefix>-<date>-run'
                     'pause:stop one firing until it is resumed'
                     'resume:restart a paused one'
+                    'autodone:<name> on|off, mark its jobs done by themselves when they stop with no PR'
                     'rm:delete one; the jobs it created stay'
                 )
                 _describe -t ops 'op' ops
@@ -220,6 +221,7 @@ _k() {
                         '--at:local time of day, HH:MM on a 24-hour clock'
                         '--days:daily, weekdays, or a list like mon,wed,fri (default daily)'
                         '--every:an interval instead of --at, like 30m, 2h, 3d or 1w'
+                        '--auto-done:mark its jobs done by themselves when they stop with no PR'
                         '--file:the job template; read from stdin when omitted'
                     )
                     _describe -t flags 'flag' periodicflags

@@ -40,6 +40,7 @@ var periodicContractWebPeriodicSpec = map[string]fieldSpec{
 	"every":      {kind: wireString, required: true},
 	"cadence":    {kind: wireString, required: true},
 	"enabled":    {kind: wireBool, required: true},
+	"auto_done":  {kind: wireBool, required: true},
 	"builtin":    {kind: wireBool, required: true},
 	"template":   {kind: wireString, required: true},
 	"last_date":  {kind: wireString, required: true},

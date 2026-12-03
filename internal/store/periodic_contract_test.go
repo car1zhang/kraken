@@ -61,11 +61,11 @@ func TestPeriodicContractFreshSchemaIsV42(t *testing.T) {
 	if err := s.DB().QueryRow(`PRAGMA user_version`).Scan(&version); err != nil {
 		t.Fatalf("read user_version: %v", err)
 	}
-	if version != 42 {
-		t.Fatalf("user_version = %d, want 42", version)
+	if version != 43 {
+		t.Fatalf("user_version = %d, want 43", version)
 	}
-	if schemaVersion != 42 {
-		t.Fatalf("schemaVersion = %d, want 42", schemaVersion)
+	if schemaVersion != 43 {
+		t.Fatalf("schemaVersion = %d, want 43", schemaVersion)
 	}
 	periodicContractCreate(t, s, periodicContractRow("standup", "standup"))
 	rows, err := s.ListPeriodicJobs()
@@ -96,8 +96,8 @@ func TestPeriodicContractMigrateV41KeepsJobs(t *testing.T) {
 	if err := s.db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 42 {
-		t.Fatalf("user_version after migrate = %d, want 42", version)
+	if version != 43 {
+		t.Fatalf("user_version after migrate = %d, want 43", version)
 	}
 	j, err := s.GetJobByID(id)
 	if err != nil {

@@ -26,12 +26,15 @@ type PeriodicJob struct {
 	// are unused. 0 is a calendar row.
 	EveryMinutes int
 	Enabled      bool
-	ArmedAt      int64  // unix millis: when the row was created or last resumed
-	LastDate     string // local date of the last scheduled firing attempt, "" when never
-	LastSlug     string // slug that attempt created, "" when it created none
-	LastNote     string // why that attempt created or started nothing, "" when it went fine
-	LastAt       int64  // unix millis of that attempt, 0 when never
-	CreatedAt    int64  // unix millis
+	// AutoDone lets the daemon mark a job this row fired done by itself when
+	// the job stops having opened no PR (internal/jobs/autodone.go).
+	AutoDone  bool
+	ArmedAt   int64  // unix millis: when the row was created or last resumed
+	LastDate  string // local date of the last scheduled firing attempt, "" when never
+	LastSlug  string // slug that attempt created, "" when it created none
+	LastNote  string // why that attempt created or started nothing, "" when it went fine
+	LastAt    int64  // unix millis of that attempt, 0 when never
+	CreatedAt int64  // unix millis
 }
 
 // ErrPeriodicTaken is CreatePeriodicJob's refusal when another row already
@@ -39,11 +42,11 @@ type PeriodicJob struct {
 // answer 409 without matching on text.
 var ErrPeriodicTaken = errors.New("store: periodic job name or prefix taken")
 
-const periodicColumns = `id, name, prefix, template, at_minute, days, every_minutes, enabled, armed_at, last_date, last_slug, last_note, last_at, created_at`
+const periodicColumns = `id, name, prefix, template, at_minute, days, every_minutes, enabled, auto_done, armed_at, last_date, last_slug, last_note, last_at, created_at`
 
 func scanPeriodic(sc interface{ Scan(...any) error }) (PeriodicJob, error) {
 	var p PeriodicJob
-	err := sc.Scan(&p.ID, &p.Name, &p.Prefix, &p.Template, &p.AtMinute, &p.Days, &p.EveryMinutes, &p.Enabled,
+	err := sc.Scan(&p.ID, &p.Name, &p.Prefix, &p.Template, &p.AtMinute, &p.Days, &p.EveryMinutes, &p.Enabled, &p.AutoDone,
 		&p.ArmedAt, &p.LastDate, &p.LastSlug, &p.LastNote, &p.LastAt, &p.CreatedAt)
 	return p, err
 }
@@ -52,9 +55,9 @@ func scanPeriodic(sc interface{ Scan(...any) error }) (PeriodicJob, error) {
 // not written: a new row has never fired, whatever the caller's struct says.
 func (s *Store) CreatePeriodicJob(p *PeriodicJob) (int64, error) {
 	res, err := s.db.Exec(
-		`INSERT INTO periodic_jobs (name, prefix, template, at_minute, days, every_minutes, enabled, armed_at, created_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		p.Name, p.Prefix, p.Template, p.AtMinute, p.Days, p.EveryMinutes, p.Enabled, p.ArmedAt, p.CreatedAt,
+		`INSERT INTO periodic_jobs (name, prefix, template, at_minute, days, every_minutes, enabled, auto_done, armed_at, created_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		p.Name, p.Prefix, p.Template, p.AtMinute, p.Days, p.EveryMinutes, p.Enabled, p.AutoDone, p.ArmedAt, p.CreatedAt,
 	)
 	if err != nil {
 		if isUniqueConstraintErr(err) {
@@ -94,6 +97,29 @@ func (s *Store) GetPeriodicJob(name string) (*PeriodicJob, error) {
 		return nil, fmt.Errorf("get periodic job %q: %w", name, err)
 	}
 	return &p, nil
+}
+
+// GetPeriodicJobByID returns the row with that id, or ErrNotFound. Ids are
+// never reused, so a removed row's id stays unanswered.
+func (s *Store) GetPeriodicJobByID(id int64) (*PeriodicJob, error) {
+	p, err := scanPeriodic(s.db.QueryRow(`SELECT `+periodicColumns+` FROM periodic_jobs WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get periodic job %d: %w", id, err)
+	}
+	return &p, nil
+}
+
+// SetPeriodicAutoDone turns a row's auto-done setting on or off and changes
+// nothing else: the cadence, the arming and the watermark stay as they are.
+func (s *Store) SetPeriodicAutoDone(name string, on bool) error {
+	res, err := s.db.Exec(`UPDATE periodic_jobs SET auto_done = ? WHERE name = ?`, on, name)
+	if err != nil {
+		return fmt.Errorf("set periodic job %q auto_done=%v: %w", name, on, err)
+	}
+	return affectedOrNotFound(res)
 }
 
 // SetPeriodicEnabled pauses or resumes a row. Resuming re-arms it at `at`, so
