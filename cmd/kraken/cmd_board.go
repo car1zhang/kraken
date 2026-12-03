@@ -25,7 +25,7 @@ import (
 // serve names the address it tried. It NEVER opens kraken.db.
 func cmdBoard(args []string) {
 	if len(args) == 0 {
-		util.Die("usage: k board get [slug] | k board open [--print]")
+		util.Die("usage: k board get [slug] | k board open [--print] [/path]")
 	}
 	op, rest := args[0], args[1:]
 	switch op {
@@ -42,30 +42,38 @@ func cmdBoard(args []string) {
 		}
 		fmt.Print(out)
 	default:
-		util.Die("usage: k board get [slug] | k board open [--print] (unknown op %q)", op)
+		util.Die("usage: k board get [slug] | k board open [--print] [/path] (unknown op %q)", op)
 	}
 }
 
 const boardGetUsage = "usage: k board get [slug]"
 
+const boardOpenUsage = "usage: k board open [--print] [/path]"
+
 // boardOpenURL hands a URL to the default browser; a seam so tests never
 // launch one.
 var boardOpenURL = func(u string) error { return exec.Command("open", u).Run() }
 
-// runBoardOpen is `k board open [--print]`: the way a browser on this Mac
-// becomes the board's owner. It opens jobs.OwnerLink — serve's /api/owner
-// with the owner key — which sets the kraken_owner cookie and lands on the
-// board. --print prints the link instead (for another browser), and so does
-// a failed open. The key is printed only then, never on a plain open.
+// runBoardOpen is `k board open [--print] [/path]`: the way a browser on this
+// Mac becomes the board's owner. It opens jobs.OwnerLinkTo — serve's
+// /api/owner with the owner key — which sets the kraken_owner cookie and
+// lands on the board, or on path (one starting with "/": an artifact's URL
+// a keyless browser was refused, say). --print prints the link instead (for
+// another browser), and so does a failed open. The key is printed only then,
+// never on a plain open.
 func runBoardOpen(args []string) (string, error) {
-	printOnly := false
+	printOnly, path := false, ""
 	for _, a := range args {
-		if a != "--print" {
-			return "", fmt.Errorf("usage: k board open [--print] (unknown argument %q)", a)
+		switch {
+		case a == "--print":
+			printOnly = true
+		case strings.HasPrefix(a, "/") && path == "":
+			path = a
+		default:
+			return "", fmt.Errorf("%s (unknown argument %q)", boardOpenUsage, a)
 		}
-		printOnly = true
 	}
-	link, err := jobs.OwnerLink()
+	link, err := jobs.OwnerLinkTo(path)
 	if err != nil {
 		return "", err
 	}

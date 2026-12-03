@@ -14,6 +14,7 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -289,11 +290,37 @@ func hasOwnerKey(r *http.Request, deps gateDeps) bool {
 // (400 days is the longest Chrome keeps one).
 const ownerCookieMaxAge = 400 * 24 * 60 * 60
 
-// ownerHandler is GET /api/owner?key=<key>: on a local address with the
-// right key it sets the kraken_owner cookie (HttpOnly, SameSite=Strict) and
-// redirects to the board, so the key leaves the address bar. Its floor is
-// anon because a browser on this Mac arrives without the key; the address
-// and key checks here are the whole guard. `k board open` opens this link.
+// ownerNext is where /api/owner redirects after setting the cookie: the
+// request's next= when that is a path on this server, else "/". A path on
+// this server starts with exactly one "/", carries no backslash (browsers
+// read "/\host" as "//host") and no control character, and parses with no
+// scheme and no host; anything else would let the link send a browser to
+// another site. The query and fragment ride along.
+func ownerNext(r *http.Request) string {
+	next := r.URL.Query().Get("next")
+	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.Contains(next, `\`) {
+		return "/"
+	}
+	for _, c := range next {
+		if c < 0x20 || c == 0x7f {
+			return "/"
+		}
+	}
+	u, err := url.Parse(next)
+	if err != nil || u.Scheme != "" || u.Host != "" || u.User != nil {
+		return "/"
+	}
+	return u.String()
+}
+
+// ownerHandler is GET /api/owner?key=<key>[&next=<path>]: on a local address
+// with the right key it sets the kraken_owner cookie (HttpOnly,
+// SameSite=Strict) and redirects to the board, or to next when that is a
+// path on this server (ownerNext), so the key leaves the address bar. Its
+// floor is anon because a browser on this Mac arrives without the key; the
+// address and key checks here are the whole guard, and next never changes
+// who gets the cookie. `k board open [path]` opens this link, and the mac
+// app wraps the links it hands the default browser in it.
 func ownerHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		gateRefuse(w, http.StatusMethodNotAllowed, "GET only")
@@ -311,7 +338,7 @@ func ownerHandler(w http.ResponseWriter, r *http.Request) {
 	})
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, ownerNext(r), http.StatusSeeOther)
 }
 
 // tokenHash is the lowercase hex SHA-256 of a token — the only form a token

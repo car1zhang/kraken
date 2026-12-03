@@ -62,4 +62,35 @@ enum OwnerKey {
             HTTPCookiePropertyKey("HttpOnly"): "TRUE",
         ])
     }
+
+    /// The URL to hand the default browser for `target`, a link to this
+    /// app's own server: the server's `/api/owner?key=…&next=<target's path,
+    /// query and fragment>`, which sets the `kraken_owner` cookie in that
+    /// browser and redirects to the target. The browser has no cookie of its
+    /// own, so the bare target would be refused "owner key required". The
+    /// caller decides that `target` is on the server; this never adds the
+    /// key to a URL it is handed for another host, and returns `target`
+    /// unchanged when there is no key or the URL cannot be rebuilt.
+    static func handoffURL(for target: URL, key: String?) -> URL {
+        guard let key, !key.isEmpty,
+              let parts = URLComponents(url: target, resolvingAgainstBaseURL: false)
+        else { return target }
+        var next = parts.percentEncodedPath.isEmpty ? "/" : parts.percentEncodedPath
+        if let query = parts.percentEncodedQuery { next += "?" + query }
+        if let fragment = parts.percentEncodedFragment { next += "#" + fragment }
+        var link = URLComponents()
+        link.scheme = parts.scheme
+        link.host = parts.host
+        link.port = parts.port
+        link.path = "/api/owner"
+        // URLQueryItem leaves "&", "=", "+" and "#" inside a value legal, so
+        // encode the values by hand: next carries its own query and fragment.
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~/")
+        guard let k = key.addingPercentEncoding(withAllowedCharacters: allowed),
+              let n = next.addingPercentEncoding(withAllowedCharacters: allowed)
+        else { return target }
+        link.percentEncodedQuery = "key=" + k + "&next=" + n
+        return link.url ?? target
+    }
 }

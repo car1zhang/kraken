@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -191,6 +192,70 @@ func TestOwnerRouteSetsTheCookie(t *testing.T) {
 	rec = contractFleetDo(h, http.MethodPost, "/api/owner?key="+testOwnerKey, "{}", "127.0.0.1:5000", nil)
 	if rec.Code != http.StatusMethodNotAllowed || len(rec.Result().Cookies()) != 0 {
 		t.Errorf("POST /api/owner: status %d cookies %v, want 405 and none", rec.Code, rec.Result().Cookies())
+	}
+}
+
+// /api/owner?key=…&next=<path> redirects to next when it is a path on this
+// server and to the board otherwise, and next never changes who gets the
+// cookie: the mac app and `k board open /path` hand a browser an artifact
+// link this way, and a next naming another site would make the route an open
+// redirect.
+func TestOwnerRouteRedirectsToNext(t *testing.T) {
+	mux := http.NewServeMux()
+	registerRoutes(mux)
+	h := Gate(mux)
+	contractFleetSwapGate(t, ownerTestDeps(true))
+
+	const artifact = "/api/artifact/company-research/cell/10-ranking.html"
+	cases := []struct{ label, next, want string }{
+		{"artifact path", artifact, artifact},
+		{"query and fragment", "/a?b=1#c", "/a?b=1#c"},
+		{"escaped name", "/api/artifact/s/cell/a%20b%23c.md", "/api/artifact/s/cell/a%20b%23c.md"},
+		{"empty", "", "/"},
+		{"protocol-relative", "//evil.example/x", "/"},
+		{"backslash", `/\evil.example`, "/"},
+		{"absolute url", "https://evil.example/x", "/"},
+		{"bare host", "evil.example", "/"},
+		{"newline", "/a\nb", "/"},
+		{"tab", "/a\tb", "/"},
+	}
+	for _, c := range cases {
+		target := "/api/owner?key=" + testOwnerKey + "&next=" + url.QueryEscape(c.next)
+		rec := contractFleetDo(h, http.MethodGet, target, "", "127.0.0.1:5000", nil)
+		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != c.want {
+			t.Errorf("%s: status %d Location %q, want 303 to %q", c.label, rec.Code, rec.Header().Get("Location"), c.want)
+		}
+		set := false
+		for _, ck := range rec.Result().Cookies() {
+			set = set || (ck.Name == jobs.OwnerCookieName && ck.Value == testOwnerKey)
+		}
+		if !set {
+			t.Errorf("%s: no kraken_owner cookie set", c.label)
+		}
+	}
+
+	// next buys nothing without the key or off this Mac
+	next := "&next=" + url.QueryEscape(artifact)
+	for _, c := range []struct {
+		label, target, remote string
+		local                 bool
+	}{
+		{"wrong key", "/api/owner?key=nope" + next, "127.0.0.1:5000", true},
+		{"no key", "/api/owner?" + next[1:], "127.0.0.1:5000", true},
+		{"another machine", "/api/owner?key=" + testOwnerKey + next, "100.64.0.9:5000", false},
+	} {
+		contractFleetSwapGate(t, ownerTestDeps(c.local))
+		rec := contractFleetDo(h, http.MethodGet, c.target, "", c.remote, nil)
+		if rec.Code != http.StatusUnauthorized || rec.Header().Get("Location") != "" || len(rec.Result().Cookies()) != 0 {
+			t.Errorf("%s: status %d Location %q cookies %v, want 401 with neither", c.label, rec.Code, rec.Header().Get("Location"), rec.Result().Cookies())
+		}
+	}
+
+	// the gate itself is as it was: the artifact is still refused keyless
+	contractFleetSwapGate(t, ownerTestDeps(true))
+	rec := contractFleetDo(h, http.MethodGet, artifact, "", "127.0.0.1:5000", nil)
+	if rec.Code != http.StatusUnauthorized || contractFleetJSON(t, "keyless artifact", rec.Body.Bytes())["error"] != ownerKeyRequired {
+		t.Errorf("keyless local artifact: status %d body %s, want 401 %q", rec.Code, rec.Body.String(), ownerKeyRequired)
 	}
 }
 

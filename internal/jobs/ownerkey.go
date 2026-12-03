@@ -127,11 +127,21 @@ func EnsureOwnerKey() (string, error) {
 // OwnerLink is the URL that hands a browser the key: serve's /api/owner,
 // which sets the kraken_owner cookie and redirects to the board.
 func OwnerLink() (string, error) {
+	return OwnerLinkTo("")
+}
+
+// OwnerLinkTo is OwnerLink landing on next, a path on the serve (an
+// artifact's URL, say), after the cookie is set; "" lands on the board.
+func OwnerLinkTo(next string) (string, error) {
 	k := OwnerKey()
 	if k == "" {
 		return "", fmt.Errorf("no owner key at %s (kraken serve writes it when it starts)", OwnerKeyPath())
 	}
-	return ServeBaseURL() + "/api/owner?key=" + url.QueryEscape(k), nil
+	link := ServeBaseURL() + "/api/owner?key=" + url.QueryEscape(k)
+	if next != "" {
+		link += "&next=" + url.QueryEscape(next)
+	}
+	return link, nil
 }
 
 // ServeClient is the http.Client every local caller of kraken serve's API

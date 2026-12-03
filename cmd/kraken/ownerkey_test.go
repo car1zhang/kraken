@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -128,6 +129,27 @@ func TestBoardOpen(t *testing.T) {
 	}
 	if _, err := runBoardOpen([]string{"--bogus"}); err == nil {
 		t.Error("unknown flag: want an error")
+	}
+
+	// a /path lands the browser there once the cookie is set
+	opened = nil
+	boardOpenURL = func(u string) error { opened = append(opened, u); return nil }
+	const artifact = "/api/artifact/company-research/cell/10-ranking.html?x=1"
+	withNext := link + "&next=" + url.QueryEscape(artifact)
+	out, err = runBoardOpen([]string{artifact})
+	if err != nil || len(opened) != 1 || opened[0] != withNext || strings.Contains(out, key) {
+		t.Errorf("open /path: out %q err %v opened %v; want %s opened and the key not printed", out, err, opened, withNext)
+	}
+	for _, args := range [][]string{{"--print", artifact}, {artifact, "--print"}} {
+		out, err = runBoardOpen(args)
+		if err != nil || strings.TrimSpace(out) != withNext || len(opened) != 1 {
+			t.Errorf("%v: out %q err %v opened %v; want the link printed and nothing more opened", args, out, err, opened)
+		}
+	}
+	for _, args := range [][]string{{"api/artifact/x"}, {"https://evil.example/x"}, {"/a", "/b"}} {
+		if _, err := runBoardOpen(args); err == nil || len(opened) != 1 {
+			t.Errorf("%v: err %v opened %v; want a usage error and nothing opened", args, err, opened)
+		}
 	}
 }
 
