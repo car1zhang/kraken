@@ -36,6 +36,8 @@ const (
 	adCompactIn = `{"type":"user","message":{"role":"user","content":"/compact Keep one sentence: the handoff doc"}}`
 	adFallback  = `{"type":"user","message":{"role":"user","content":"kraken: this account's Fable usage ran out; continue on this model"}}`
 	adInterrupt = `{"type":"user","message":{"role":"user","content":[{"type":"text","text":"[Request interrupted by user]"}]}}`
+	// a record Claude Code writes itself when a turn dies before the agent answers
+	adSynthetic = `{"type":"assistant","isApiErrorMessage":true,"message":{"role":"assistant","model":"<synthetic>","content":[{"type":"text","text":"the client could not sign in"}]}}`
 )
 
 func adTranscript(t *testing.T, lines ...string) string {
@@ -66,6 +68,9 @@ func TestLeadTranscriptShape(t *testing.T) {
 			[]string{adPrompt, adAssistant, adTeammate, adAssistant, adStall, adAssistant, adPRWatch, adAssistant, adCompactIn, adFallback, adAssistant}, 1, true},
 		{"an interrupt is a person's doing", []string{adPrompt, adToolUse, adInterrupt}, 2, false},
 		{"an unparseable line is skipped", []string{adPrompt, "{not json", adAssistant}, 1, true},
+		{"a turn that dies on a client-written record is still open", []string{adPrompt, adSynthetic}, 1, false},
+		{"an answer after a client-written record still ends the turn", []string{adPrompt, adSynthetic, adAssistant}, 1, true},
+		{"a client-written record after a finished turn reopens it", []string{adPrompt, adAssistant, adSynthetic}, 1, false},
 		{"empty file", nil, 0, false},
 	}
 	for _, c := range cases {

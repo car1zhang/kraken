@@ -297,6 +297,12 @@ func autoDoneDecide(j *Job, all []*core.Peer) (autoDoneVerdict, string) {
 // true when the last main-chain record of the turn is an assistant message
 // that calls no tool, which is what a finished turn leaves behind: a tool
 // call, a tool result or a prompt after it means the turn was still open.
+// An assistant record Claude Code wrote itself (model "<synthetic>": a login
+// or limit banner, an API error, a placeholder reply) is no answer from the agent, so a turn that
+// stops on one is still open too, whatever the stall classifier makes of it.
+// That holds after a finished turn as well (an API error written while the
+// machine slept): the health check's nudge draws a real answer, which ends
+// the turn again.
 func leadTranscriptShape(path string) (prompts int, ended bool, err error) {
 	if path == "" {
 		return 0, false, errors.New("no transcript")
@@ -316,13 +322,14 @@ func leadTranscriptShape(path string) (prompts int, ended bool, err error) {
 				IsMeta           bool   `json:"isMeta"`
 				IsCompactSummary bool   `json:"isCompactSummary"`
 				Message          struct {
+					Model   string          `json:"model"`
 					Content json.RawMessage `json:"content"`
 				} `json:"message"`
 			}
 			if json.Unmarshal(line, &rec) == nil && !rec.IsSidechain {
 				switch rec.Type {
 				case "assistant":
-					ended = !hasBlock(rec.Message.Content, "tool_use")
+					ended = rec.Message.Model != "<synthetic>" && !hasBlock(rec.Message.Content, "tool_use")
 				case "user":
 					if hasBlock(rec.Message.Content, "tool_result") {
 						ended = false
