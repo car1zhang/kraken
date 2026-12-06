@@ -1110,6 +1110,27 @@ func TestZeusBriefNamesHumanizer(t *testing.T) {
 	}
 }
 
+// TestZeusBriefNamesTheFlagListVerb pins the read half of the flag rule. The
+// brief tells the lead to settle every pending flag before it stops, and
+// `kraken mm flag` (singular) only files one: a lead with no list verb in
+// front of it cannot check the thing it is asked to report on. The list is
+// every job's (the route filters on state alone), so the brief also has to
+// say which rows are this lead's to settle.
+func TestZeusBriefNamesTheFlagListVerb(t *testing.T) {
+	for _, j := range []*Job{{Slug: "flags-plain"}, {Slug: "flags-solo", Solo: true}} {
+		brief := zeusBrief(j)
+		for _, want := range []string{
+			"`kraken mm flags --state pending` lists every job's",
+			"settle the rows whose `slug` is this job's",
+		} {
+			if !strings.Contains(brief, want) {
+				t.Errorf("%s (solo=%v) brief missing %q — the lead is told to settle pending flags "+
+					"with no way to list its own", j.Slug, j.Solo, want)
+			}
+		}
+	}
+}
+
 // TestZeusBriefSkillsPrecedence asserts the worktree .claude/skills/
 // precedence sentence rides in every brief variant — it's not gated by
 // solo, since kraken materializes its own skills into every cell worktree
