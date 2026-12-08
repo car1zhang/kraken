@@ -1366,7 +1366,10 @@ is the file's directory or an ancestor of it (`""` covers every file;
 `internal/job` does not — the comparison is per path segment). Without
 `?worktree=`, or for an item with no `repo`, only the code-anchor match
 applies. `kraken mm get --file <path>` is the CLI front and does the worktree
-resolution itself. iOS does not send these params.
+resolution itself; it prints an item anchored in the file whole and every
+other item the filter admits as `id`, `kind`, `title`, `scope`, `repo` and
+`dir` only, with one top-level `hint` string, while the route's own answer is
+unchanged. iOS does not send these params.
 
 `?q=`, `?repo=`, `?dir=`, `?scope=` (schema v33, additive, contract unchanged)
 pass straight into the store's filter, and an empty one is no filter: `q` is a
