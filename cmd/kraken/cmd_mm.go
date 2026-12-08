@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -478,7 +479,8 @@ func runMMNote(f mmNoteFields) (string, error) {
 const mmGetUsage = "usage: kraken mm get [--all] [--file <path>] [--q <text>] [--repo <r>] [--dir <d>] [--scope universal|repo]"
 
 // runMMGet is `k mm get [--all] [--file <path>]`: GET /api/mm — prints
-// {"items": [...]} straight through, newest first.
+// {"items": [...]} straight through, newest first, except under --file, whose
+// answer is shortened first (below).
 //
 // The DEFAULT is live items only, and `--all` is what widens it to include
 // the invalidated ones (superseded and retired items among them, since
@@ -489,10 +491,11 @@ const mmGetUsage = "usage: kraken mm get [--all] [--file <path>] [--q <text>] [-
 // withdrawn.
 //
 // --file narrows to code marks anchored in one file — the read an agent makes
-// before explaining that file, citing it, or briefing a diagram over it. The
-// path is resolved exactly the way `k mm mark` resolves its capture pair
-// (mmGetFileQuery), so the query asks about the same identity the marks were
-// stored under.
+// before explaining that file, citing it, or briefing a diagram over it —
+// plus the live items placed at that file's directory or above, which the
+// output lists by title only (mmCompactFileCover). The path is resolved
+// exactly the way `k mm mark` resolves its capture pair (mmGetFileQuery), so
+// the query asks about the same identity the marks were stored under.
 //
 // --q, --repo, --dir and --scope (the mind layer) become the same-named query
 // parameters VERBATIM — the server owns their meaning (store.MMFilter), so the
@@ -530,14 +533,84 @@ func runMMGet(args []string) ([]byte, error) {
 	if !all {
 		q.Set("live", "1")
 	}
-	if file != "" {
-		f, wt := mmGetFileQuery(file)
-		q.Set("file", f)
-		if wt != "" {
-			q.Set("worktree", wt)
-		}
+	if file == "" {
+		return qfGet("/api/mm?" + q.Encode())
 	}
-	return qfGet("/api/mm?" + q.Encode())
+	f, wt := mmGetFileQuery(file)
+	q.Set("file", f)
+	if wt != "" {
+		q.Set("worktree", wt)
+	}
+	raw, err := qfGet("/api/mm?" + q.Encode())
+	if err != nil {
+		return nil, err
+	}
+	return mmCompactFileCover(raw, f), nil
+}
+
+// mmFileCoverHint is the top-level `hint` key a --file answer carries when it
+// lists any item by title only, naming the verb that prints one in full.
+const mmFileCoverHint = "an item not anchored in this file is placed at its directory or above and is listed by title only; `kraken mm show <id>` prints one in full"
+
+// mmCompactFileCover shortens a `--file` answer. The route admits two kinds
+// of item under ?file=: a code mark anchored in the file, and every live item
+// placed at the file's directory or any directory above it, the repo root
+// included. The second kind grows with the whole repo's model and is the same
+// for every file in a directory, so it is printed as id, kind, title, scope,
+// repo and dir, with one top-level `hint` key naming the verb that prints an
+// item in full. A code mark anchored in the file stays whole: its exact text
+// and line range are what the per-file read is for.
+//
+// Only the CLI's output changes; the route still serves whole items. An
+// answer this function cannot decode, a null item included, is returned as it
+// arrived. The output is written without HTML escaping, so the hint's `<id>`
+// prints as typed and a whole item keeps the bytes the route sent.
+func mmCompactFileCover(raw []byte, file string) []byte {
+	var resp struct {
+		Items []json.RawMessage `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &resp); err != nil || resp.Items == nil {
+		return raw
+	}
+	out := make([]any, 0, len(resp.Items))
+	compacted := false
+	for _, item := range resp.Items {
+		var it struct {
+			ID     int64  `json:"id"`
+			Kind   string `json:"kind"`
+			Title  string `json:"title"`
+			Scope  string `json:"scope"`
+			Repo   string `json:"repo"`
+			Dir    string `json:"dir"`
+			Anchor *struct {
+				Repo string `json:"repo"`
+				Path string `json:"path"`
+			} `json:"anchor"`
+		}
+		if err := json.Unmarshal(item, &it); err != nil || string(bytes.TrimSpace(item)) == "null" {
+			return raw
+		}
+		if it.Anchor != nil && (it.Anchor.Path == file || it.Anchor.Repo+"/"+it.Anchor.Path == file) {
+			out = append(out, item)
+			continue
+		}
+		compacted = true
+		out = append(out, map[string]any{
+			"id": it.ID, "kind": it.Kind, "title": it.Title,
+			"scope": it.Scope, "repo": it.Repo, "dir": it.Dir,
+		})
+	}
+	answer := map[string]any{"items": out}
+	if compacted {
+		answer["hint"] = mmFileCoverHint
+	}
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(answer); err != nil {
+		return raw
+	}
+	return buf.Bytes()
 }
 
 // mmGetFileQuery turns --file's path into the (file, worktree) query pair:
