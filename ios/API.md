@@ -1643,6 +1643,61 @@ Request `{"id": number, "write": bool}`. Re-runs the model on run `id`'s stored 
 
 ---
 
+## SQL
+
+### `POST /api/sql` → `QueryResult` (api/sql.go), owner tier, not called by the iOS app or web UI
+
+Runs one read-only SQL statement against kraken.db and answers with its rows. Its caller is `kraken sql`. The read-only rule is held by the database connection (`store.ReadOnlyQuery`): the statement runs with `PRAGMA query_only` on, inside a transaction that is always rolled back, under an authorizer that allows only reads and a short list of introspection pragmas. So `INSERT`, `UPDATE`, `DELETE`, `DROP`, `CREATE`, `ALTER`, `ATTACH`, `VACUUM`, a transaction verb and a pragma that sets a value all fail, and the database is left as it was.
+
+Request, decoded strictly (an unknown key is 400):
+
+| key | type | optionality | notes |
+|---|---|---|---|
+| `query` | string | required | exactly one statement; one trailing `;` is allowed |
+| `limit` | number | optional | rows to return; 0 or absent means 200, and anything above 1000 is treated as 1000 |
+
+Response `QueryResult`: `{"columns": [string], "rows": [[value]], "truncated": bool}`. `columns` is in select order. Each row holds one value per column: a number, a string (a blob comes back as a string), or `null`. `columns` and `rows` are always arrays, empty when there is nothing. `truncated` is true exactly when the statement produced more rows than the limit.
+
+A query runs for at most 10 seconds, because the store has one connection and a long read holds up every other reader and writer in kraken serve.
+
+Owner tier in the request gate, since the database holds every job, note and pairing row. Not gated under `--mirror`: it cannot write. Additive: it never bumps `apiContract`.
+
+Errors: 400 `{"error": …}` for an empty query, a second statement, any refused or failed statement, bad JSON or an unknown key; 405 for any method but POST; 413 for a body over 1 MB; 500 when no store is wired.
+
+---
+
+## Problems
+
+### `GET /api/problem[?since=&slug=]`, `POST /api/problem` → `Problem` (api/problem.go), not called by the iOS app or web UI; not modeled in Models.swift/APIClient.swift
+
+The problems agents report about kraken itself while they work: a verb that failed, a rule that got in the way, a tool whose output was wrong. Its callers are `kraken problem "<text>"`, which a cell's agents run, and `kraken problem list`, which the nightly dream pass reads as evidence. Rows live in the `problems` table (schema v44, `store/problems.go`), which has no foreign key to `jobs`, so a report outlives the job's archive and hard delete.
+
+`GET` answers `{"problems": [Problem]}`, oldest first, ties broken by id. `problems` is always an array, empty when there is nothing.
+
+| query | type | optionality | notes |
+|---|---|---|---|
+| `since` | integer | optional | unix millis; only rows with `at >= since`. Absent means every row. Not an integer: 400 |
+| `slug` | string | optional | only rows whose `slug` equals it exactly. Absent or empty means every job's rows |
+
+`Problem`:
+
+| key | type | notes |
+|---|---|---|
+| `id` | number | row id |
+| `job_id` | number | the active job `slug` named when the report was stored, `0` when it named none |
+| `slug` | string | as sent, possibly `""` |
+| `session_id` | string | the reporting agent's session, possibly `""` |
+| `text` | string | trimmed, 1 to 4000 characters |
+| `at` | number | unix millis |
+
+`POST` takes exactly `{"slug": string, "session_id": string, "text": string}`, decoded strictly (an unknown key is 400). The text is trimmed and must be 1 to 4000 characters (counted in runes). `slug` and `session_id` may each be at most 256 bytes. A slug that names no active job is not refused: the row is stored with `job_id: 0`. Success is 200 `{"id": number}`.
+
+Default paired tier in the request gate. The POST is refused under `--mirror` with 403 and the plain-text body `disabled in mirror mode`; the GET stays open. Additive: it never bumps `apiContract`.
+
+Errors: 400 `{"error": …}` for a bad `since`, bad JSON, an unknown key, a text that is empty or too long, or a slug or session id over 256 bytes; 403 a POST under `--mirror`; 405 (with `Allow: GET, POST`) for any method but GET and POST; 413 for a body over 1 MB; 500 when no store is wired.
+
+---
+
 ## Recall
 
 ### `POST /api/recall` — localhost-only (not called by the iOS app or web UI; not modeled in Models.swift/APIClient.swift)

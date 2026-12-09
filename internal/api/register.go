@@ -96,6 +96,12 @@ func registerRoutes(mux routeMux) {
 	mux.HandleFunc("/api/watchlist", watchlistHandler)
 	mux.HandleFunc("/api/watchlist/item", watchItemHandler)
 	mux.HandleFunc("/api/dream", dreamHandler)
+	// Problems an agent reports about the harness (problem.go); the POST gates
+	// itself inline so the GET stays reachable under --mirror.
+	mux.HandleFunc("/api/problem", problemHandler)
+	// One read-only SQL statement against kraken.db (sql.go). Owner tier in
+	// the gate; not mirror-gated, since it cannot write.
+	mux.HandleFunc("/api/sql", sqlHandler)
 	// The mental model (mm.go): carl's own record of what he has read,
 	// decided and noted. Every one of these is an exact pattern, so none
 	// shadows another and none is a subtree — the same property that lets

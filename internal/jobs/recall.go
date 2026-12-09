@@ -69,9 +69,12 @@ type RecallRequest struct {
 //
 // "" is the common answer and the important one: no error value, no panic,
 // and a firing with nothing new to say is a conversation that sees nothing at
-// all. Only a UserPromptSubmit firing can carry anything: the goals block for
+// all, except that the lead's firings always carry the resource block, since
+// a stored job always has a creation time to report. Only a UserPromptSubmit
+// firing can carry anything: the goals block for
 // any session that resolves to a job, and carl's unread notes ahead of it for
-// the job's LEAD session alone. Notes come first, then goals.
+// the job's LEAD session alone. Notes come first, then goals, then (lead only)
+// the resource block, after a blank line.
 //
 // ctx is the REQUEST's context, and it is here for two specific consequences:
 // a firing that queued behind a slow head bails at the lock instead of
@@ -165,7 +168,20 @@ func Recall(ctx context.Context, st *store.Store, req RecallRequest) string {
 			notes = ""
 		}
 	}
-	return notes + goals
+	out := notes + goals
+	// --- the resource block (resourcectx.go) ---
+	//
+	// The lead's gauges, last, on every firing: a live reading with no
+	// delivery record, so it is never suppressed and never marked.
+	if recallNotesTarget(job, sessionID) {
+		if res := ResourceContext(st, job, sessionID, time.Now()); res != "" {
+			if out != "" {
+				out = strings.TrimRight(out, "\n") + "\n\n"
+			}
+			out += res
+		}
+	}
+	return out
 }
 
 // recallEmitsGoals reports whether this firing is one the goals block may ride

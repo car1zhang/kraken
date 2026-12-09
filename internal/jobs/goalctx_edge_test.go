@@ -305,12 +305,12 @@ func TestEdgeGoalRecallSuppressedWhenTheSetIsUnchanged(t *testing.T) {
 	g := edgeGoalAdd(t, st, store.GoalAdd{Scope: "day", Period: curDay, Text: "write the goals panel"})
 
 	req := edgeGoalRecallReq("recall-unchanged", "sess-unchanged")
-	first := Recall(context.Background(), st, req)
+	first := withoutResourceBlock(Recall(context.Background(), st, req))
 	if !strings.Contains(first, g.Text) {
 		t.Fatalf("first UserPromptSubmit carried no goals block:\n%q", first)
 	}
 	for i := 0; i < 3; i++ {
-		if got := Recall(context.Background(), st, req); got != "" {
+		if got := withoutResourceBlock(Recall(context.Background(), st, req)); got != "" {
 			t.Fatalf("firing %d re-sent an unchanged goals block:\n%s", i+2, got)
 		}
 	}
@@ -328,20 +328,20 @@ func TestEdgeGoalRecallReemitsExactlyOnceAfterAChange(t *testing.T) {
 	first := edgeGoalAdd(t, st, store.GoalAdd{Scope: "day", Period: curDay, Text: "the original goal"})
 
 	req := edgeGoalRecallReq("recall-changed", "sess-changed")
-	if got := Recall(context.Background(), st, req); !strings.Contains(got, first.Text) {
+	if got := withoutResourceBlock(Recall(context.Background(), st, req)); !strings.Contains(got, first.Text) {
 		t.Fatalf("first firing carried no goals block:\n%q", got)
 	}
-	if got := Recall(context.Background(), st, req); got != "" {
+	if got := withoutResourceBlock(Recall(context.Background(), st, req)); got != "" {
 		t.Fatalf("second firing re-sent an unchanged block:\n%s", got)
 	}
 
 	second := edgeGoalAdd(t, st, store.GoalAdd{Scope: "day", Period: curDay, Text: "a goal carl just added"})
-	third := Recall(context.Background(), st, req)
+	third := withoutResourceBlock(Recall(context.Background(), st, req))
 	if !strings.Contains(third, second.Text) {
 		t.Fatalf("a CHANGED goal set was not delivered on the next prompt — the goals decision "+
 			"is happening after the same-query short-circuit:\n%q", third)
 	}
-	if got := Recall(context.Background(), st, req); got != "" {
+	if got := withoutResourceBlock(Recall(context.Background(), st, req)); got != "" {
 		t.Fatalf("the refreshed block was sent a second time:\n%s", got)
 	}
 
@@ -351,10 +351,10 @@ func TestEdgeGoalRecallReemitsExactlyOnceAfterAChange(t *testing.T) {
 	if err := st.UpdateGoal(first.ID, store.GoalUpdate{Done: &done}, time.Now().UnixMilli()); err != nil {
 		t.Fatalf("UpdateGoal done: %v", err)
 	}
-	if got := Recall(context.Background(), st, req); got == "" {
+	if got := withoutResourceBlock(Recall(context.Background(), st, req)); got == "" {
 		t.Fatal("ticking a goal done did not rearm the goals block")
 	}
-	if got := Recall(context.Background(), st, req); got != "" {
+	if got := withoutResourceBlock(Recall(context.Background(), st, req)); got != "" {
 		t.Fatalf("the post-toggle block was sent a second time:\n%s", got)
 	}
 }
@@ -395,7 +395,7 @@ func TestEdgeGoalRecallResolvesBySessionWhenTheSlugIsEmpty(t *testing.T) {
 	g := edgeGoalAdd(t, st, store.GoalAdd{Scope: "day", Period: curDay, Text: "resolve me by session id"})
 
 	req := edgeGoalRecallReq("", "sess-matches-a-job")
-	if got := Recall(context.Background(), st, req); !strings.Contains(got, g.Text) {
+	if got := withoutResourceBlock(Recall(context.Background(), st, req)); !strings.Contains(got, g.Text) {
 		t.Errorf("a firing with no slug but a matching jobs.session got no goals block:\n%q", got)
 	}
 }
@@ -493,10 +493,10 @@ func TestEdgeGoalRecallReemitsAfterATextEdit(t *testing.T) {
 	g := edgeGoalAdd(t, st, store.GoalAdd{Scope: "day", Period: curDay, Text: "the original wording"})
 
 	req := edgeGoalRecallReq("recall-textedit", "sess-textedit")
-	if got := Recall(context.Background(), st, req); !strings.Contains(got, "the original wording") {
+	if got := withoutResourceBlock(Recall(context.Background(), st, req)); !strings.Contains(got, "the original wording") {
 		t.Fatalf("first firing carried no goals block:\n%q", got)
 	}
-	if got := Recall(context.Background(), st, req); got != "" {
+	if got := withoutResourceBlock(Recall(context.Background(), st, req)); got != "" {
 		t.Fatalf("second firing re-sent an unchanged block:\n%s", got)
 	}
 
@@ -504,7 +504,7 @@ func TestEdgeGoalRecallReemitsAfterATextEdit(t *testing.T) {
 	if err := st.UpdateGoal(g.ID, store.GoalUpdate{Text: &edited}, time.Now().UnixMilli()); err != nil {
 		t.Fatalf("UpdateGoal text: %v", err)
 	}
-	third := Recall(context.Background(), st, req)
+	third := withoutResourceBlock(Recall(context.Background(), st, req))
 	if !strings.Contains(third, edited) {
 		t.Fatalf("a goal reworded between prompts was not delivered — a text edit is a change "+
 			"to the rendered block:\n%q", third)
@@ -512,7 +512,7 @@ func TestEdgeGoalRecallReemitsAfterATextEdit(t *testing.T) {
 	if strings.Contains(third, "the original wording") {
 		t.Errorf("the delivered block still carries the pre-edit text:\n%s", third)
 	}
-	if got := Recall(context.Background(), st, req); got != "" {
+	if got := withoutResourceBlock(Recall(context.Background(), st, req)); got != "" {
 		t.Fatalf("the post-edit block was sent a second time:\n%s", got)
 	}
 }

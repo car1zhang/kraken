@@ -176,7 +176,7 @@ fi
 # rotated, 0644), and `xcodebuild -exportArchive` does not. Measured across the
 # log's 12 recorded invocations: 12 archive echoes, 0 export echoes. So these
 # flags reach the process table and nothing else — no echo, no log, no status
-# file — which is what CLAUDE.md requires of ASC_KEY_ID and ASC_ISSUER_ID.
+# file — which is what .claude/rules/kraken/env-knobs-and-credentials.md requires of ASC_KEY_ID and ASC_ISSUER_ID.
 #
 # Always six elements, so unlike PROV_FLAG above this needs no empty-array guard.
 ASC_AUTH=(

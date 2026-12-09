@@ -1183,8 +1183,8 @@ func TestEdgeMMMigrationV29CarriesOnlyLiveWatchedEdges(t *testing.T) {
 	// added job_spawns; its arm drops it. v39 added the mind-run tables and
 	// three mm_items columns; its arm drops them. v40 added job_messages; its
 	// arm drops it.)
-	if schemaVersion != 43 {
-		t.Fatalf("schemaVersion = %d, want 43—this fixture seeds a v28 shape and walks it forward", schemaVersion)
+	if schemaVersion != 44 {
+		t.Fatalf("schemaVersion = %d, want 44—this fixture seeds a v28 shape and walks it forward", schemaVersion)
 	}
 	s := edgeMMOpen(t)
 

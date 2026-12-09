@@ -38,6 +38,9 @@ var mirrorGatedRoutes = []string{
 	// (GET /api/watchlist, GET /api/feedback/sweep, GET /api/feedback/snapshot,
 	// GET /api/dream) stay open, like every other read on this surface.
 	"/api/watchlist", "/api/watchlist/item",
+	// problem: the same inline gate (problem.go). Safe in the mirror-off
+	// sweep: the body carries no text, so the store refuses it before a write.
+	"/api/problem",
 	// job load is deliberately NOT here since job 814: the route is GET-only
 	// (its POST answers 405 everywhere, mirror or not — the estimate is the
 	// daemon's own judgment, with no client writer to gate). Its sibling

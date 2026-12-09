@@ -33,6 +33,7 @@ import (
 // store for the test's lifetime.
 func storeForRecall(t *testing.T) *store.Store {
 	t.Helper()
+	t.Setenv("HOME", t.TempDir())
 	st, err := store.Open(filepath.Join(t.TempDir(), "kraken.db"))
 	if err != nil {
 		t.Fatalf("open store: %v", err)

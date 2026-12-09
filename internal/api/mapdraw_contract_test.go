@@ -219,8 +219,9 @@ func TestMapDrawContractMirrorGate(t *testing.T) {
 	}
 }
 
-// A2.6: the route is documented in ios/API.md, and CLAUDE.md names the route
-// and the kv row.
+// A2.6: the route is documented in ios/API.md, and the agent-map rules file
+// (.claude/rules/kraken/agent-map.md, where the map section of CLAUDE.md now
+// lives) names the route and the kv row.
 func TestMapDrawContractDocumented(t *testing.T) {
 	read := func(rel string) string {
 		b, err := os.ReadFile(filepath.Join("..", "..", rel))
@@ -236,11 +237,11 @@ func TestMapDrawContractDocumented(t *testing.T) {
 	if !strings.Contains(api, "/api/map/positions") {
 		t.Error("ios/API.md does not name /api/map/positions")
 	}
-	claude := read("CLAUDE.md")
-	if !strings.Contains(claude, "/api/map/drawings") {
-		t.Error("CLAUDE.md does not name /api/map/drawings")
+	rules := read(filepath.Join(".claude", "rules", "kraken", "agent-map.md"))
+	if !strings.Contains(rules, "/api/map/drawings") {
+		t.Error(".claude/rules/kraken/agent-map.md does not name /api/map/drawings")
 	}
-	if !strings.Contains(claude, "map_drawings") {
-		t.Error("CLAUDE.md does not name the map_drawings kv row")
+	if !strings.Contains(rules, "map_drawings") {
+		t.Error(".claude/rules/kraken/agent-map.md does not name the map_drawings kv row")
 	}
 }

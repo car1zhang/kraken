@@ -169,7 +169,7 @@ type tokenRecord struct {
 // 1 classifies it by path), so the direction is fixed: the DELEGATED half was
 // deflated and zeus' SHARE correspondingly inflated. Sidecar spend read as
 // 1.31% of all output where it is really 8.00%. That is the same failure
-// direction CLAUDE.md already records for the `agent-setting` arm-2 bug,
+// direction .claude/rules/kraken/token-spend.md already records for the `agent-setting` arm-2 bug,
 // reached by an entirely separate route — worth knowing, because it means two
 // independent defects were both flattering the lead's number rather than
 // cancelling out.
