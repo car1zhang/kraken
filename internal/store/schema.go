@@ -133,7 +133,9 @@ import (
 // Version 43 adds periodic_jobs.auto_done: the per-row setting that lets the
 // daemon mark a row's job done when it stops with no PR (see
 // schemaV43AutoDone).
-const schemaVersion = 43
+// Version 44 adds problems: one row per problem an agent reported about the
+// harness through `kraken problem` (see problemsTable and store/problems.go).
+const schemaVersion = 44
 
 // schemaV1 creates all nine tables plus kv. Exact DDL (types, indexes) was
 // left to this package by the spec; shapes below mirror the spec's Data
@@ -2410,7 +2412,24 @@ var migrations = map[int]migrationStep{
 	41: {hook: migrateV41Frozen},
 	42: {sql: periodicJobsTable},
 	43: {hook: migrateV43AutoDone},
+	44: {sql: problemsTable},
 }
+
+// problemsTable is migration 44: the problems an agent reported about the
+// harness (store/problems.go). IF NOT EXISTS because several migration tests
+// age a database by resetting user_version alone. No FK to jobs: a report
+// outlives the job's archive and hard delete.
+const problemsTable = `
+CREATE TABLE IF NOT EXISTS problems (
+	id         INTEGER PRIMARY KEY AUTOINCREMENT,
+	job_id     INTEGER NOT NULL DEFAULT 0, -- 0 when the slug named no active job
+	slug       TEXT NOT NULL DEFAULT '',
+	session_id TEXT NOT NULL DEFAULT '',
+	text       TEXT NOT NULL DEFAULT '',
+	at         INTEGER NOT NULL DEFAULT 0 -- unix millis
+);
+CREATE INDEX IF NOT EXISTS problems_at ON problems(at, id);
+`
 
 // schemaV43AutoDone is v43's one ALTER: periodic_jobs.auto_done, 1 when the
 // daemon may mark a job this row fired done by itself (the job stopped and

@@ -116,7 +116,7 @@ func limitHitHandler(w http.ResponseWriter, r *http.Request) {
 	// and is never rewritten mid-run, so a renamed job would refuse its own
 	// hook for the rest of that cell's life — and losing this arm costs the
 	// rescue its FAST trigger, leaving only the transcript arm, whose lag
-	// CLAUDE.md measures in hours of a dead cell. The current slug is tried
+	// .claude/rules/kraken/accounts-and-limit-rescue.md measures in hours of a dead cell. The current slug is tried
 	// first, so a live job named X always beats a renamed job that used to be X.
 	j, _, ferr := webJobFor(req.Slug)
 	if ferr != nil {

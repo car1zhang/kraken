@@ -9,9 +9,10 @@ description: "KRAKEN-LEVEL copy (repo-owned, materialized into cell worktrees). 
 > header above says `Base directory ... ~/.claude/skills/dream`, a personal copy shadowed this one
 > (personal beats project on a name collision).
 
-Yesterday produced two kinds of evidence: what {{operator}} said about the artifacts (feedback rows) and
-what the agents actually did (session transcripts). This pass turns the recurring parts of that
-into durable change, and parks the rest where a later night can corroborate it.
+Yesterday produced three kinds of evidence: what {{operator}} said about the artifacts (feedback rows),
+what the agents reported going wrong themselves (problem rows), and what the agents actually did
+(session transcripts). This pass turns the recurring parts of that into durable change, removes
+rules the current model no longer needs, and parks the rest where a later night can corroborate it.
 
 The discipline is **corroboration**: one ambiguous signal is evidence, not an instruction.
 
@@ -69,7 +70,7 @@ night and teaches them the loop does not listen.
    predates the fix proves nothing either way — the mining window always reaches back past a fix
    that landed inside it, so pre-fix sightings of a genuinely-fixed defect are expected, not a
    reopening.
-3. **The evidence**: the feedback sweep, then the transcripts.
+3. **The evidence**: the feedback sweep, then the problem rows, then the transcripts.
 
 ## Reading the operator's verdicts
 
@@ -137,7 +138,20 @@ second one** — corroboration means two different sources, and one row read twi
 that text is *yours*, from a previous night — the one reliable "already shipped for this" signal you get.
 No other cell writes this column, so it cannot be anyone else's.
 
-## Evidence 2 — transcripts
+## Evidence 2 — problem reports
+
+Agents in any session can file what went wrong for them as it happens, with `kraken problem "<text>"`: a tool that failed silently, a dead credential, a skill sentence that sent them the wrong way. `kraken problem list --since <window> --slug ""` returns every job's rows in the window, oldest first, each with the job slug, the session id that filed it, the text and the time (unix millis). Pass the empty `--slug ""` every time: without it the verb defaults to this cell's own job and shows only the dream job's reports. The window is a duration (`26h`; longer, such as `3d`, after missed nights), so give it the span the feedback sweep covered.
+
+A problem row is a first-hand claim, and it carries what the transcript alone cannot: the agent's own account of what it hit and why, written at the moment rather than reconstructed afterwards. Read the rows before you brief any scout, and treat them the way the scout rules below treat a counter.
+
+- A row corroborates a transcript signal when the row's session id names the session where the digest or a scout found the same failure, at about the row's time. The pair turns a counter's hypothesis into a measured event, which counts as mechanically unambiguous under the fix-or-watch bar below. It is still one sighting: one session's failure seen twice is one source.
+- Rows from two different sessions that describe the same failure are two independent sightings, and meet the default bar on their own.
+- A row with no trace in its session's transcript is a claim to check, never a finding. Hand it to the scout whose assignment holds that session, as a question ("this session filed X at T; say what the transcript shows"), and never as a conclusion.
+- A row can quote whatever the agent saw, values included. It may go into the report and a watch row as written; the shapes rule below still binds every scout reading it, and nothing from it enters git.
+
+Cite a row by its id in the report, like any other source.
+
+## Evidence 3 — transcripts
 
 Two passes, and the first is what makes the second affordable.
 
@@ -305,16 +319,17 @@ same failure in its read-only-researcher bullet; it applies to scout briefs iden
 do when BOTH paths are closed — `Write` refused and the heredoc blocked by a hook: report the
 refusal in the reply and stop, never trim or reword the findings until the hook passes. One more
 brief clause, and it binds you as much as any scout: `kraken.db` is read through the verbs —
-`kraken watchlist get`, `kraken feedback sweep`, `kraken mm get` — never by opening the file
-(`kraken serve` is its single writer, and a second handle would run migrations; what follows is
-this pass's one narrower carve-out). Where a read genuinely has no verb, open it READ-ONLY and never
-otherwise — `sqlite3 -readonly`, or Python's `sqlite3.connect('file:<path>?mode=ro', uri=True)`,
-where `uri=True` is what guarantees the URI is PARSED rather than taken as a filename: sqlite
-honours `file:` URIs only when URI handling is on, and whether it is on by default depends on how
-that interpreter's sqlite was built, so a connection that opened read-only on one machine can open
-read-write on the next — because a read-write handle CAN write: a mistyped statement, or a checkpoint on
-close, into a file only `kraken serve` may write; four scouts in one night opened it three different
-ways, one of them plain read-write. Never copy the database and query the copy — without its
+`kraken watchlist get`, `kraken feedback sweep`, `kraken problem list`, `kraken mm get` — never by opening the file
+(`kraken serve` is its single writer, and a second handle would run migrations). Where a read
+genuinely has no verb of its own, use `kraken sql "<query>"`: it runs one read-only statement inside
+`kraken serve`, refuses any write, and prints tab-separated rows (`--json` for JSON, `--limit N` up to
+1,000, default 200, with a last line saying when it truncated). Only if that verb is unavailable, open
+the file read-only and never otherwise: `sqlite3 -readonly`, or Python's
+`sqlite3.connect('file:<path>?mode=ro', uri=True)`, where `uri=True` is what makes sqlite parse the URI
+rather than take it as a filename (whether URI handling is on by default depends on how that
+interpreter's sqlite was built, so a connection that opened read-only on one machine can open
+read-write on the next). A read-write handle can write: a mistyped statement, or a checkpoint on
+close, into a file only `kraken serve` may write. Never copy the database and query the copy — without its
 `-wal` the copy is a stale snapshot whose counts are wrong with nothing to signal it. The repo
 clause cannot cover any of this, because the database is not in a repo.
 
@@ -473,6 +488,19 @@ durable improvement), and never anything outside the kraken repo.
 {{operator}}'s review is the only thing standing between a judgment call and a merged mistake. The cell
 branch recycles after each merge, so several narrow PRs from one night cost nothing.
 
+## Stamps, removal trials and size
+
+Every rule this pass adds to a skill or to zeus' brief (`internal/jobs/crew.go`), and every rule it rewrites, ends with a short parenthesis giving the date it was measured and the model id it was measured on: `(measured 2026-12-09, claude-fable-5-2)`, with that night's date and model. The model is the one the evidence ran on, read from the `message.model` of the sessions the finding came from, not the model you run on. The stamp replaces the incident story: the rule says what to do and why, and the incident that measured it goes in the report, where it can be quoted in full.
+
+Rules written for a model that is no longer running are the ones most likely to have stopped earning their place, so each night you also look for rules to delete.
+
+1. List every rule in the skills and the brief whose stamp names a model no cell spawns on now. Your own brief states the current lead model (the "kraken spawned you on" line) and the crew's tier; a stamp naming neither is out of date. These are nominated for a removal trial.
+2. Unstamped rules that read as incident-driven (a rule carried by the story of one pass, one cell or one night) are nominated too, at lower priority.
+3. Each nomination is a watch row with class `removal-trial`, worded as `removal trial: <file>: "<the rule's first eight or so words>"`, so the same rule folds onto the same row on later nights. A rule {{operator}} has marked `fine` on its row is kept and never nominated again; `fix` means remove it, with any comment as the specification.
+4. Remove a nominated rule only when tonight's evidence shows it no longer binds (sessions on the current model met the situation the rule covers and handled it without it, or the code it guards against is gone) or {{operator}}'s verdict says to. Otherwise it stays nominated on the watchlist. A removal is a PR like any other, one concern per PR, and its body says it is a removal trial.
+
+A night's diff to the skills and the brief is net-neutral in bytes. Measure each file you change with `wc -c` before and after, summed across every PR the night opened (`git diff --stat` gives the same view in lines). If the total grew, the report's Shipped section says in one line why. Removals and trimmed incident stories are how a night pays for what it adds.
+
 ## Prompting feedback
 
 The scouts also answer a question pointed the other way: **where did {{operator}}'s own input make the work
@@ -490,17 +518,18 @@ about prompting still produced something worth reading.
 
 ## The report
 
-Write `00-dream-report.md` into the artifacts dir. Like every md artifact, it opens with a one-liner stating its main message — the night's headline, not a table of contents. Keep it to a page, and never hard-wrap its prose: one paragraph — and one bullet, and one table row — is ONE source line, however long, since a mid-sentence line break renders as a broken paragraph on the board (a repeat complaint from the operator). And like every artifact in the set root, it is written under `.claude/skills/humanizer/SKILL.md`: the pass is mandatory on every artifact {{operator}} reads, so Read it in full before writing the first artifact of the pass (again after a compaction, since the read does not survive one), write in its embedded mode (final text only), and run its check over the report before it lands in the set root. It edits wording, never content: every count, id, time, attribution and quoted word stays as the raw gave it, and the skill-fixed formats stay verbatim (the section table below, the closing line). One evidence bar binds every factual claim in it, and hardest the claims about THE OPERATOR'S OWN ACTIONS: this is the one output of the night that passes through no review gate (the athenas see the git diff; the report never enters git), so you are its only checker — a report has told {{operator}} they performed a recovery action twice, hours from when they did, when the raw showed exactly one, and nothing between author and reader could catch it. A count, a time, or an attribution goes in only re-verified against the raw in the same session you write the sentence. The pass's numbers about ITSELF sit under the same bar and are the ones measured failing: the first pass to run under the defined closing counts got every one of its own wrong (118 reported vs 127 READ, 8 vs 44 RAW-supplemented, 45 vs 44 watch rows — 21 folds + 1 reword + 16 new + 7 shipped-state, the reword's own row already among the 16), so the report's Watching count, the Coverage aggregate, and the closing line's M — the same number as the Watching count; the cell section below defines it — are COUNTED, once, in one order: finish every watchlist write, count, write the report, then emit the closing line, and recount the watch number if any watchlist write lands after the count. M is the count of DISTINCT row ids the ADD and UPDATE verbs echoed tonight (`watchlist add|update ok (id N)`, on stderr — an unwatch echoes an id too and is still cited in Owed, but it is not a write M counts; keep every id as you go, deduped, and when an echo arrives id-less — the id print is best-effort — recover that row's id from `kraken watchlist get` before counting; that list's length is M and its members are the citations), with the new-vs-fold split read by diffing those ids against your opening UNFILTERED `kraken watchlist get` (no state argument — a watching-only baseline misreads every fold onto a shipped or declined row as a new add), since the CLI prints the id but not the route's folded flag — never a sum over a category breakdown you have not deduped, and never memory. Every watchlist write is yours — never delegate one to a scout: an id echoed into a subagent's terminal never reaches you, and M cannot be reconstructed without it. Any script you write to count lives at a scratch path outside the worktree: a file naming tonight's row ids is a finding, and findings never enter git. And every Watching, Seen or Owed claim that a row was added, folded, updated or unwatched cites the id the verb echoed: a report has said "watched with a suggested fix" over a row that was never touched, and the id is the one form of the claim a later pass can check — for an unwatched row the only one, since the overlay it named is gone. Sections, in order, with "None" spelled out rather than a section dropped:
+Write `00-dream-report.md` into the artifacts dir. Like every md artifact, it opens with a one-liner stating its main message — the night's headline, not a table of contents. Keep it to a page, and never hard-wrap its prose: one paragraph — and one bullet, and one table row — is ONE source line, however long, since a mid-sentence line break renders as a broken paragraph on the board (a repeat complaint from the operator). And like every artifact in the set root, it is written under `.claude/skills/humanizer/SKILL.md`: the pass is mandatory on every artifact {{operator}} reads, so Read it in full before writing the first artifact of the session (again after a compaction, since the read does not survive one), write in its embedded mode (final text only), and run its check over the report before it lands in the set root. It edits wording, never content: every count, id, time, attribution and quoted word stays as the raw gave it, and the skill-fixed formats stay verbatim (the section table below, the closing line). One evidence bar binds every factual claim in it, and hardest the claims about THE OPERATOR'S OWN ACTIONS: this is the one output of the night that passes through no review gate (the athenas see the git diff; the report never enters git), so you are its only checker — a report has told {{operator}} they performed a recovery action twice, hours from when they did, when the raw showed exactly one, and nothing between author and reader could catch it. A count, a time, or an attribution goes in only re-verified against the raw in the same session you write the sentence. The pass's numbers about ITSELF sit under the same bar and are the ones measured failing: the first pass to run under the defined closing counts got every one of its own wrong (118 reported vs 127 READ, 8 vs 44 RAW-supplemented, 45 vs 44 watch rows — 21 folds + 1 reword + 16 new + 7 shipped-state, the reword's own row already among the 16), so the report's Watching count, the Coverage aggregate, and the closing line's M — the same number as the Watching count; the cell section below defines it — are COUNTED, once, in one order: finish every watchlist write, count, write the report, then emit the closing line, and recount the watch number if any watchlist write lands after the count. M is the count of DISTINCT row ids the ADD and UPDATE verbs echoed tonight (`watchlist add|update ok (id N)`, on stderr — an unwatch echoes an id too and is still cited in Owed, but it is not a write M counts; keep every id as you go, deduped, and when an echo arrives id-less — the id print is best-effort — recover that row's id from `kraken watchlist get` before counting; that list's length is M and its members are the citations), with the new-vs-fold split read by diffing those ids against your opening UNFILTERED `kraken watchlist get` (no state argument — a watching-only baseline misreads every fold onto a shipped or declined row as a new add), since the CLI prints the id but not the route's folded flag — never a sum over a category breakdown you have not deduped, and never memory. Every watchlist write is yours — never delegate one to a scout: an id echoed into a subagent's terminal never reaches you, and M cannot be reconstructed without it. Any script you write to count lives at a scratch path outside the worktree: a file naming tonight's row ids is a finding, and findings never enter git. And every Watching, Seen or Owed claim that a row was added, folded, updated or unwatched cites the id the verb echoed: a report has said "watched with a suggested fix" over a row that was never touched, and the id is the one form of the claim a later pass can check — for an unwatched row the only one, since the overlay it named is gone. Sections, in order, with "None" spelled out rather than a section dropped:
 
 | Section | Content |
 |---|---|
-| Shipped | Each change, the evidence behind it, and its PR. |
+| Shipped | Each change, the evidence behind it, and its PR. Then the night's byte total for the skills and the brief (before, after), and one line saying why if it grew. |
 | Judgment calls | Everything shipped below the two-sighting default, and why. An empty section on a night that shipped several changes means you are not naming your own judgment. |
 | Watching | Newly watched facts, and what changed on existing ones — the watch overlay is not committed, so this is the only place its movement is visible. |
 | Owed human actions | Every action only {{operator}} can take — a credential rotation, an external revoke — still outstanding, each with its watch row id, re-raised EVERY night until it is done. Done means {{operator}}'s `fine` verdict on that row, or the row's evidence recording who performed the action — then unwatch it; never unwatch a row while its action is still owed, and never write the verdict yourself. The watch row is what makes an owed action durable; this report and the closing line are the only channel that re-SURFACES it, and one live credential's rotation, named in a closing line but not re-raised by the next pass, ceased to exist for two nights while the value stayed live. |
+| Removal trials | Tonight's nominations with their watch row ids, out-of-date stamps first and unstamped incident rules after, then each trial that ended: removed (with its PR and the evidence or verdict) or kept. A count of the nominations still standing. |
 | Your prompting | The prompting feedback, quoted. |
 | Seen, not actionable | One line each, capped around ten. It is what distinguishes a quiet night from a blind one. |
-| Coverage | Transcripts read, feedback notes swept, and anything skipped — including the aggregate READ vs SAMPLED split from the scouts' own coverage tables ("272/272 digested" over a 30%-sampled corpus reads as full coverage and is not), and the per-report READ IN FULL / PARTIAL list from Evidence 2. Also the pass's OWN stalls: limit banners, dead stretches, and operator interventions in your own pane tonight — your session is tomorrow's sweep evidence, so tonight's report is the only one that can carry them, and one pass reported four cells' outages while omitting its own 10h37m, 2.5× the four combined. |
+| Coverage | Transcripts read, feedback notes swept, problem rows read, and anything skipped — including the aggregate READ vs SAMPLED split from the scouts' own coverage tables ("272/272 digested" over a 30%-sampled corpus reads as full coverage and is not), and the per-report READ IN FULL / PARTIAL list from Evidence 3. Also the pass's own stalls: limit banners, dead stretches, and operator interventions in your own pane tonight — your session is tomorrow's sweep evidence, so tonight's report is the only one that can carry them, and one pass reported four cells' outages while omitting its own 10h37m, 2.5× the four combined. |
 
 ## Inside A Kraken Cell
 
@@ -513,7 +542,7 @@ specific, and it is the only place the cell's real paths appear:
 - **Read and write watched observations with `kraken watchlist get|add|update|remove`** — the same four
   verbs, backed by the standalone `watch_items` table: `add` folds server-side on a repeat
   wording, and `remove` closes the row without deleting it. Sweep feedback with
-  `kraken feedback sweep --since <ts>`. Run `kraken feedback addressed <slug> <id> <text>` **only for
+  `kraken feedback sweep --since <ts>` and problem rows with `kraken problem list --since <window> --slug ""`. Run `kraken feedback addressed <slug> <id> <text>` **only for
   a note you shipped a change for**, naming the PR in the text — see Evidence 1. **No other cell runs
   that verb at all**, so nothing closes a note if you do not. The slug is the one the note was left on,
   which is usually another job's — though not always, since {{operator}} leaves notes on dream reports too. Two

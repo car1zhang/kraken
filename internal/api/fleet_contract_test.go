@@ -388,6 +388,7 @@ func TestContractFleetRoutePolicyNamedEntries(t *testing.T) {
 		"/api/pair/devices":   TierOwner,
 		"/api/editor/open":    TierOwner,
 		"/api/finder/reveal":  TierOwner,
+		"/api/sql":            TierOwner,
 		"/api/pair/revoke":    TierPaired,
 		"/api/artifact/":      TierPaired,
 		"/api/upload/":        TierPaired,

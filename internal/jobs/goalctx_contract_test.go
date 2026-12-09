@@ -514,8 +514,8 @@ func TestContractRecallGoalsResolveTheJobBySessionID(t *testing.T) {
 	contractGoalCtxAdd(t, st, "week", week, "found by session", 0)
 	contractGoalCtxJob(t, st, "recall-by-session", "sess-by-session")
 
-	got := Recall(context.Background(), st, RecallRequest{
-		SessionID: "sess-by-session", Event: "UserPromptSubmit", Prompt: "no slug in this payload"})
+	got := withoutResourceBlock(Recall(context.Background(), st, RecallRequest{
+		SessionID: "sess-by-session", Event: "UserPromptSubmit", Prompt: "no slug in this payload"}))
 	if got == "" {
 		t.Fatal("a slugless payload whose session id matches a job injected nothing")
 	}

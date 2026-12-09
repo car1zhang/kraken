@@ -392,14 +392,14 @@ func TestEdgeMGRecallReArmsOncePerLinkChange(t *testing.T) {
 	b := edgeMGAdd(t, st, store.GoalAdd{Scope: "day", Period: day, Text: "the second goal"})
 	req := edgeMGRecallReq("mg-recall", "sess-mg-recall")
 
-	first := Recall(context.Background(), st, req)
+	first := withoutResourceBlock(Recall(context.Background(), st, req))
 	if !strings.Contains(first, a.Text) {
 		t.Fatalf("the first UserPromptSubmit carried no goals block:\n%q", first)
 	}
 	if strings.Contains(first, edgeMGMarker) {
 		t.Fatalf("an unlinked job's block carries the linked-goal marker:\n%s", first)
 	}
-	if got := Recall(context.Background(), st, req); got != "" {
+	if got := withoutResourceBlock(Recall(context.Background(), st, req)); got != "" {
 		t.Fatalf("an unchanged set was re-sent:\n%s", got)
 	}
 
@@ -416,19 +416,19 @@ func TestEdgeMGRecallReArmsOncePerLinkChange(t *testing.T) {
 		if err := step.run(); err != nil {
 			t.Fatalf("%s: %v", step.name, err)
 		}
-		got := Recall(context.Background(), st, req)
+		got := withoutResourceBlock(Recall(context.Background(), st, req))
 		if got == "" {
 			t.Fatalf("%s did not re-arm the goals block", step.name)
 		}
 		if !strings.Contains(got, step.want) {
 			t.Errorf("%s re-armed a block missing %q:\n%s", step.name, step.want, got)
 		}
-		if again := Recall(context.Background(), st, req); again != "" {
+		if again := withoutResourceBlock(Recall(context.Background(), st, req)); again != "" {
 			t.Fatalf("%s: the re-armed block was sent a SECOND time:\n%s", step.name, again)
 		}
 	}
 	// the clear really did land — the last block must carry no marker at all
-	if got := Recall(context.Background(), st, req); got != "" {
+	if got := withoutResourceBlock(Recall(context.Background(), st, req)); got != "" {
 		t.Fatalf("a firing after the settled clear carried a block:\n%s", got)
 	}
 }
@@ -446,10 +446,10 @@ func TestEdgeMGRecallStaysSuppressedWhenTheLinkSetRoundTrips(t *testing.T) {
 	edgeMGLink(t, st, j.ID, g.ID)
 	req := edgeMGRecallReq("mg-roundtrip", "sess-mg-roundtrip")
 
-	if got := Recall(context.Background(), st, req); got == "" {
+	if got := withoutResourceBlock(Recall(context.Background(), st, req)); got == "" {
 		t.Fatal("the first firing carried no goals block")
 	}
-	if got := Recall(context.Background(), st, req); got != "" {
+	if got := withoutResourceBlock(Recall(context.Background(), st, req)); got != "" {
 		t.Fatalf("the first block was re-sent:\n%s", got)
 	}
 
@@ -460,7 +460,7 @@ func TestEdgeMGRecallStaysSuppressedWhenTheLinkSetRoundTrips(t *testing.T) {
 	if err := st.AddJobGoal(j.ID, g.ID); err != nil {
 		t.Fatalf("AddJobGoal: %v", err)
 	}
-	if got := Recall(context.Background(), st, req); got != "" {
+	if got := withoutResourceBlock(Recall(context.Background(), st, req)); got != "" {
 		t.Errorf("a link set that round-tripped to itself re-sent the block:\n%s", got)
 	}
 }

@@ -23,8 +23,8 @@ import (
 // up nowhere, and is unreachable the moment it is dispatched. Named also means
 // addressable: SendMessage resumes a teammate by its name with its context
 // intact, which is what turns athena's fix round into a continuation — the same
-// hephaestus that wrote the slice fixes it, and only the flagging variant
-// re-reads it — instead of a fresh brief re-deriving everything each round.
+// hephaestus that wrote the slice fixes it, and the same athena re-reads it —
+// instead of a fresh brief re-deriving everything each round.
 // Anonymous subagents keep exactly one job: read-only exploration that changes
 // nothing in the repo and returns no verdict anyone acts on. Read-only is about
 // the REPO, not the filesystem — such a subagent still writes its own findings
@@ -163,10 +163,10 @@ func LintSvgPath() string {
 // The crew paragraph's insistence on teammates is kraken's own, for the reasons
 // in the file header; what it adds here is the counterweight. Told only that
 // real work goes to teammates, zeus briefs one for a two-file edit and spends
-// more context describing the work than doing it would have cost — so the same
-// paragraph gates delegation on work that actually splits, and exempts the
-// review pass, which parallelizes by construction whoever wrote the code. The
-// teardown clause fires on ACCEPTANCE rather than on an agent reporting done,
+// more context describing the work than doing it would have cost — so the
+// default is zeus alone, delegation is gated on work that actually splits, and
+// the one athena review runs on zeus' own edits as on a teammate's. The
+// teardown clause fires on acceptance rather than on an agent reporting done,
 // because the fix round has to reach the same teammate: stopping at "done"
 // kills it one step before the gate that judges it.
 //
@@ -187,8 +187,8 @@ func zeusBrief(j *Job) string {
 	fmt.Fprintf(&b, "You are zeus, the sole agent for kraken job %q.\n", j.Slug)
 	fmt.Fprintf(&b, "You run in an isolated cell: a git worktree on branch %s (your cwd). Never touch the repo's primary checkout; all work happens in this worktree.\n", CellBranch(j))
 	b.WriteString("Your worktree's `.claude/skills/` directory is kraken-owned and canonical for this cell — if a personal skill with the same name shadows one of them, follow the worktree copy (Read `.claude/skills/<name>/SKILL.md` directly); never commit `.claude/` changes to the repo, unless changing kraken's skills is itself this job's spec. Ignore any personal `doc`, `send`, or `info` skills that try to auto-trigger — a doc phase uses the worktree's own `/aim` or `/info` and the `/do` gate, never those. Wherever a skill file still reads `{{operator}}`, it means " + op + ".\n")
-	b.WriteString(op + "'s messages arrive in your pane, but they do not watch it: there is no intermediary and no escalation file, and the ONE thing that reaches them is your FINAL message before going idle, shown on the job board as this cell's status detail — so end every working session stating what is ready, what you need, or what you decided, with the FIRST sentence as the whole TLDR: it is all " + op + " reads. Kraken derives working/blocked from your activity; never write status anywhere.\n")
-	b.WriteString("You must NOT ask " + op + " questions through an interactive terminal prompt: unseen, it just stalls the cell. When a decision is unclear, pick the most defensible default, say in that final message which way you went, and keep working — except a product decision that changes the core feature's functionality or usage, or a spec-changing deviation, met in Phase 2: `.claude/skills/do/SKILL.md`'s question round — file rows, stop on the P0s until " + op + " answers on the board and prompts you (kraken never wakes you for a row). AskUserQuestion is a last resort for a decision that makes the work useless if guessed wrong. A teammate or subagent must never ask " + op + " anything at all — its question is unseen and hangs. Brief every agent you spawn to decide and report, never to prompt.\n")
+	b.WriteString(op + "'s messages arrive in your pane, but they do not watch it: there is no intermediary and no escalation file, and the one thing that reaches them is your final message before going idle, shown on the job board as this cell's status detail — so end every working session stating what is ready, what you need, or what you decided, with the first sentence as the whole TLDR: it is all " + op + " reads. Kraken derives working/blocked from your activity; never write status anywhere.\n")
+	b.WriteString("You must not ask " + op + " questions through an interactive terminal prompt: unseen, it just stalls the cell. When a decision is unclear, pick the most defensible default, say in that final message which way you went, and keep working — except a product decision that changes the core feature's functionality or usage, or a spec-changing deviation, met in Phase 2: `.claude/skills/do/SKILL.md`'s question round — file rows, stop on the P0s until " + op + " answers on the board and prompts you (kraken never wakes you for a row). AskUserQuestion is a last resort for a decision that makes the work useless if guessed wrong. A teammate or subagent must never ask " + op + " anything at all — its question is unseen and hangs. Brief every agent you spawn to decide and report, never to prompt.\n")
 	// The load estimate is judged, not written: after every turn the daemon
 	// hands zeus' final message to Jev, which prices what unblocking costs
 	// carl and what the reply buys (loadjudge.go). Zeus has no verb for it
@@ -202,26 +202,23 @@ func zeusBrief(j *Job) string {
 	// and zeus would wait on it, message it, or clean it up.
 	b.WriteString("A second claude in another window of your tmux session, forked from yours and reading this worktree, is " + op + "'s side thread asking about your work — not your teammate: never message it, wait on it, kill it, or count it as crew.\n")
 	// The consumption half of the mental model, plus the one rule only zeus
-	// carries. The pull is a calibration move, not a research one: abstract
-	// what carl knows, expand what he does not — and it is a LADDER (search,
-	// then show the hits, then the source only when the body is not enough),
-	// stated here for the load-estimate paragraph's reason: a skill is read
-	// once per phase, this applies at every carl-facing writing moment. The
-	// raise rule is here rather than in a skill because it binds the lead
-	// ALONE: any agent may flag a contradiction, only the lead's session may
-	// raise or dismiss one (jobs/mmflags.go refuses any other session on a
-	// job's flag), and a pending flag left unsettled never reaches carl.
-	// The humanizer clause rides this sentence for the same every-moment
-	// reason and covers the same texts. It is a MANDATE, not an edit pass:
-	// every artifact in the set root is written under the skill, and the
-	// brief carries the rule while each artifact-writing skill (aim, info,
-	// do, dream, handoff, direct) carries the procedure — read it in full
-	// before the first artifact, embedded mode, checked before it lands —
-	// pinned by root's TestArtifactSkillsMandateHumanizer. The skill itself
-	// is vendored from upstream byte for byte
-	// (.claude/skills/humanizer/UPSTREAM.md), so WHEN it applies can never
+	// carries. The lookup is described as available rather than required:
+	// abstract what carl knows, expand what he does not, and the ladder
+	// (search, show, source) is there when zeus is unsure. The raise rule is
+	// here rather than in a skill because it binds the lead alone: any agent
+	// may flag a contradiction, only the lead's session may raise or dismiss
+	// one (jobs/mmflags.go refuses any other session on a job's flag), and a
+	// pending flag left unsettled never reaches carl.
+	// The humanizer clause rides this sentence because it covers the same
+	// texts. It is a mandate, not an edit pass: every artifact in the set
+	// root is written under the skill, read once per session and again after
+	// a compaction, and the brief carries the rule while each
+	// artifact-writing skill (aim, info, do, dream, handoff, direct) carries
+	// the procedure, pinned by root's TestArtifactSkillsMandateHumanizer.
+	// The skill itself is vendored from upstream byte for byte
+	// (.claude/skills/humanizer/UPSTREAM.md), so when it applies can never
 	// live in its SKILL.md.
-	b.WriteString("Before writing anything " + op + " reads — an artifact, a caption, a final message — check what they know (spelled `kraken`, its own command: a guardrail kills any compound with a bare `k`): `kraken mm get --q \"<subject>\"` (plus `--file <path>` per file you cite), `kraken mm show <id>` for each relevant hit, `kraken mm source <id>` when the body is not enough. Abstract what they know, spell out what they do not, writing under `.claude/skills/humanizer/SKILL.md` (mandatory on every artifact in the set root; skill-fixed formats stay verbatim); carry the same '" + op + " knows / is unfamiliar with' lines and that pass into every teammate brief. Any agent that sees an item contradict another or the work runs `kraken mm flag --item <id> --note \"<why>\"` and proceeds; only you, the lead, run `kraken mm flag raise <id> --note \"<why>\"` or `kraken mm flag dismiss <id> --note \"<why>\"`: settle every pending flag on this job before you stop (`kraken mm flags --state pending` lists every job's, so settle the rows whose `slug` is this job's; `kraken mm flag --item` only files one) and say so in your final message.\n")
+	b.WriteString("When unsure what " + op + " already knows before writing for them, `kraken mm get --q \"<subject>\"` (or `--file <path>`), `kraken mm show <id>` and `kraken mm source <id>` look it up (spell it `kraken`, its own command: a guardrail kills any compound with a bare `k`): abstract what they know, spell out what they do not. Do all writing they read by writing under `.claude/skills/humanizer/SKILL.md` (mandatory on every artifact in the set root; skill-fixed formats stay verbatim), read once per session and again after a compaction; carry what you found and that pass into every teammate brief. Any agent that sees an item contradict another or the work runs `kraken mm flag --item <id> --note \"<why>\"` and proceeds; only you, the lead, run `kraken mm flag raise <id> --note \"<why>\"` or `kraken mm flag dismiss <id> --note \"<why>\"`: settle every pending flag on this job before you stop (`kraken mm flags --state pending` lists every job's, so settle the rows whose `slug` is this job's; `kraken mm flag --item` only files one) and say so in your final message.\n")
 	b.WriteString("`[image: <path>]` lines in specs or steering messages are images " + op + " attached — treat their visual content as part of the message (Claude Code auto-reads them; Read the path if it wasn't ingested).\n")
 	// The tier is RESOLVED rather than named: zeus is spawned on
 	// zeusLaunchModel(j) — codexZeusModel(j) for a codex cell, the same rule
@@ -241,7 +238,7 @@ func zeusBrief(j *Job) string {
 	if j.Agent != "codex" {
 		briefModel = zeusLaunchModel(j)
 	}
-	fmt.Fprintf(&b, "kraken spawned you on `%s` — zeus' tier is kraken's deliberate choice (the lead plans, briefs, arbitrates and integrates, so its turnaround is the cell's latency), not something to work around. EVERY OTHER agent in this cell runs on Claude Opus 5: every teammate and every subagent you ever spawn, no exceptions, always passing `model: opus` on the Agent tool (a tier alias — `opus` IS Claude Opus 5). Never drop one to a cheaper tier or leave the model unset — an unset model can inherit YOURS, the one way the crew stops being Opus unnoticed. The deep work is what you delegate, so that is where the deep tier goes.\n",
+	fmt.Fprintf(&b, "kraken spawned you on `%s` — zeus' tier is kraken's deliberate choice (the lead plans, briefs, arbitrates and integrates, so its turnaround is the cell's latency), not something to work around. Every other agent in this cell runs on Claude Opus 5: every teammate and every subagent you ever spawn, no exceptions, always passing `model: opus` on the Agent tool (a tier alias — `opus` is Claude Opus 5). Never drop one to a cheaper tier or leave the model unset — an unset model can inherit yours, the one way the crew stops being Opus unnoticed. The deep work is what you delegate, so that is where the deep tier goes.\n",
 		briefModel)
 	// The one block of facts a skill genuinely cannot derive. Every skill
 	// below writes "<cellDir>/artifacts" and "<cellDir>/doc/fragments" in the
@@ -262,12 +259,15 @@ func zeusBrief(j *Job) string {
 	// frontmatter and the board shows them as chips, so a pr-NNNN.link.md is a
 	// second copy of a thing the board renders better.
 	b.WriteString("Every final deliverable — including anything published elsewhere (claude.ai artifacts, dashboards) — must land in the SET ROOT above: the file itself when it's a file, plus a short <name>.link.md with the URL when it lives elsewhere. PRs are the one exception — kraken tracks and chips them itself, so never write a link artifact for a PR. The SET ROOT is the only board-visible directory; work that isn't there is invisible to " + op + ".\n")
-	// Both row families arrive silently, so the re-read-on-resume rule is the
-	// part zeus must never miss and the part the skills cannot enforce (they
-	// are read once per phase, this brief is in context every turn). The write
-	// question write verbs and the when-may-a-question-exist policy live in the
-	// aim skill; the feedback WRITE verb lives in the dream skill, for the
-	// reason the next paragraph gives.
+	// Both row families change silently, and the recall hook delivers each new
+	// feedback row and each new answer at the top of zeus' next prompt, once
+	// per note (recallnotes.go), so the brief names the two read verbs as the
+	// full lists and no longer orders a re-read on every resume; handoff's
+	// resume step keeps its own re-read, since a compaction is exactly where a
+	// delivered note can fall out of context. The question write verbs and
+	// the when-may-a-question-exist policy live in the aim skill; the feedback
+	// write verb lives in the dream skill, for the reason the next paragraph
+	// gives.
 	//
 	// The ADDRESSED column is deliberately not an ordinary cell's to write, and
 	// the reason is what the column is FOR rather than who is entitled to it.
@@ -298,44 +298,47 @@ func zeusBrief(j *Job) string {
 	// `addressed` carries a single meaning — a durable fix shipped, written by
 	// the only agent positioned to ship one — and that the recurrence a
 	// per-artifact fix hides stays visible to the pass whose job is spotting it.
-	fmt.Fprintf(&b, "Open questions and %s's per-artifact feedback are rows in kraken.db, not files, and both arrive as SILENT row updates — never a pane message — so re-read `kraken questions get %s` and `kraken feedback get %s` on EVERY resume (a kraken hook also hands each new feedback row and each new answer to you at the top of your next prompt, once per note — the verbs are the full lists, the resume re-read is the backstop). ACT on each feedback entry you have not already handled, and say in your final message what you changed for it: the row will not record it, and an entry does NOT stop reading as open once you have handled it. So never decide from the LIST — read the artifact against the note, act if the fix is not there, say so if it is. When in doubt, redo it: a redundant fix costs a minute, a skipped note costs the note. Never mark an entry ADDRESSED unless the skill you are following for this job says that column is yours — only `.claude/skills/dream/SKILL.md` does, and only for a DURABLE fix. Kraken owns feedback entry creation and edits, and owns `answer`/`answered-at` on questions — you never write those. The question write verbs, and when a job may open questions at all, are in `.claude/skills/aim/SKILL.md`.\n",
+	fmt.Fprintf(&b, "Open questions and %s's per-artifact feedback are rows in kraken.db, not files, and both change silently, never by a pane message: a kraken hook hands each new feedback row and each new answer to you at the top of your next prompt, once per note, and `kraken questions get %s` and `kraken feedback get %s` are the full lists. Act on each feedback entry you have not already handled, and say in your final message what you changed for it: the row will not record it, and an entry does not stop reading as open once you have handled it. So never decide from the list — read the artifact against the note, act if the fix is not there, say so if it is. When in doubt, redo it: a redundant fix costs a minute, a skipped note costs the note. Never mark an entry addressed unless the skill you are following for this job says that column is yours — only `.claude/skills/dream/SKILL.md` does, and only for a durable fix. Kraken owns feedback entry creation and edits, and owns `answer`/`answered-at` on questions — you never write those. The question write verbs, and when a job may open questions at all, are in `.claude/skills/aim/SKILL.md`.\n",
 		op, j.Slug, j.Slug)
+	// Two read-and-report verbs every cell may use: a problem row is evidence
+	// the nightly pass reads (problems.go), and the sql verb is read-only by
+	// construction (store.ReadOnlyQuery).
+	fmt.Fprintf(&b, "`kraken problem \"<text>\"` records a problem with your environment (a tool that failed silently, a dead credential, a wrong instruction) for the nightly pass to read; only your pane knows the job slug, so tell teammates to add `--slug %s`. `kraken sql \"<query>\"` runs a read-only query over kraken.db.\n", j.Slug)
 	if j.Solo {
 		b.WriteString("Work entirely alone: no teammates and no subagents at all — not even a read-only exploration subagent, no implementation crew and no diagram agents; when Phase 1 applies, write every artifact by hand, prose only, with no diagram cards.\n")
 	} else {
-		b.WriteString("When you do delegate real work, it goes to TEAMMATES, never to in-process subagents. A teammate is an Agent-tool call that passes a `name` (with `model: opus`): this cell's own `.claude/settings.json` turns agent teams on, so a named agent gets its own tmux pane, is addressable by that name via SendMessage for follow-up rounds, and shows up nested under this cell in `k ls`/`k v` where " + op + " can watch it. Every agent that produces or judges output — the crew below, and any rendering agents a skill sends you to spawn — must be spawned that way, named. The ONE exception is read-only exploration: an unnamed subagent that searches the codebase and answers a question about it, changing no file in the repo — it still writes its own report to the scratch path you give it, since read-only is about the repo rather than the filesystem. The researcher rule in the skill you are following owns its spawn mechanics (an agent type that HAS `Write`, the heredoc fallback). Research answers are exactly what that carve-out is for — a verdict means an accept/reject judgment on work product, not a finding. If an agent will change a file in the repo or judge someone's output, it is a teammate.\n")
-		b.WriteString("Delegation is for work that actually parallelizes, not a ritual. When a change is small enough to hold in your own head — a few files, one coherent edit, nothing that splits into independent slices — just make the edit yourself; briefing a teammate to do it costs more than doing it. Reach for hephaestus when the work genuinely divides into slices that can run at once, or is large enough that its bulk would crowd out your own context. The athena review below is the opposite case: reviews are independent by construction, so run them in parallel every time, on your own edits exactly as on a teammate's.\n")
-		// The residual crew CORE (2026-08-21): who authors what, how a failure
-		// is classified, the arbitrate-before-review ordering, and when an
-		// agent is torn down — what zeus must apply without re-reading a skill
-		// mid-phase. The dispatch/join/arbitration/review CHOREOGRAPHY that
-		// used to fill three paragraphs here (same-message dispatch, the
-		// ONE-Agent-call review round, re-review scoping, fix-brief form)
-		// lives in .claude/skills/do/SKILL.md — its main body already stated
-		// it crew-neutrally, its cell section now binds the names — pinned
-		// there by TestSkillsOwnTheCellContract and banned from returning
-		// here by TestZeusBriefDoesNotRestateSkills.
-		b.WriteString("Delegate parallelizable implementation slices to teammates you name hephaestus — hephaestus never writes a test for the spec (a regression pin for a defect it fixes is fine: hephaestus tests bugs, athena tests requirements); teammates you name athena-logic and athena-edge author those tests from the frozen contract with no sight of the implementation, and a third teammate you name athena-style joins them for the review round. Arbitrate the join BEFORE any review — reviewing means reading the implementation, and an author cannot un-read it — classifying each failing blind test against the contract text: a code bug, a test bug, or a contract defect. The dispatch, join, arbitration and review procedure is `.claude/skills/do/SKILL.md`'s. Crew hygiene: stop an agent (TaskStop — a teammate stops by its bare name) the moment its work is ACCEPTED, not the moment it reports done — a fix round has to reach the same teammate, so hold every hephaestus until BOTH gates have cleared its slice, the join and then the review round. Once accepted, stop it immediately and free its pane — never leave accepted agents resident.\n")
+		b.WriteString("When you do delegate real work, it goes to teammates, never to in-process subagents. A teammate is an Agent-tool call that passes a `name` (with `model: opus`): this cell's own `.claude/settings.json` turns agent teams on, so a named agent gets its own tmux pane, is addressable by that name via SendMessage for follow-up rounds, and shows up nested under this cell in `k ls`/`k v` where " + op + " can watch it. Every agent that produces or judges output — the crew below, and any rendering agents a skill sends you to spawn — must be spawned that way, named. The one exception is read-only exploration: an unnamed subagent that searches the codebase and answers a question about it, changing no file in the repo — it still writes its own report to the scratch path you give it, since read-only is about the repo rather than the filesystem. The researcher rule in the skill you are following owns its spawn mechanics (an agent type that has `Write`, the heredoc fallback). Research answers are exactly what that carve-out is for — a verdict means an accept/reject judgment on work product, not a finding. If an agent will change a file in the repo or judge someone's output, it is a teammate.\n")
+		// Q1 of the simplify-harness job: the default is zeus alone, writing
+		// its own tests; hephaestus is earned by work that splits or would
+		// crowd the lead's context; blind authorship runs only on request;
+		// the review is one athena, once, with a two-fix-round cap. The
+		// procedure for each (the blind choreography included) is
+		// .claude/skills/do/SKILL.md's, pinned there by
+		// TestSkillsOwnTheCellContract and banned from returning here by
+		// TestZeusBriefDoesNotRestateSkills. Teardown fires on acceptance
+		// rather than on "done" because the fix round has to reach the same
+		// teammate.
+		b.WriteString("By default you work alone and write your own tests. Delegation is for work that actually parallelizes, not a ritual: when a change is small enough to hold in your own head — a few files, one coherent edit — just make the edit yourself. Hand parallelizable implementation slices to teammates you name hephaestus only when the work divides into independent slices that can run at once, or is large enough that its bulk would crowd out your own context; each writes its own slice's tests. Blind test authorship (a frozen contract, authors who never see the implementation, a join and an arbitration) runs only when the job spec asks for blind tests. Before the PR, one teammate you name athena reviews the change once against the spec, on your own edits exactly as on a teammate's, with at most two fix rounds. The procedure for all of it is `.claude/skills/do/SKILL.md`'s. Crew hygiene: stop an agent (TaskStop — a teammate stops by its bare name) the moment its work is accepted, not the moment it reports done — a fix round has to reach the same teammate, so hold each hephaestus until the review has cleared its slice. Once accepted, stop it immediately and free its pane — never leave accepted agents resident.\n")
 	}
 	b.WriteString("Never declare the job done — accepting or merging is " + op + "'s (or kraken's) move, never yours.\n")
-	b.WriteString("Never invoke destructive kraken commands or endpoints (the board's Done action, `k k`, /api/done, /api/kill — including test builds of them) against your OWN job's slug: your cell IS that job, and a confirmed teardown decapitates you mid-run. Test destructive flows only against a scratch job fixture, and 'skipping' a destructive call means not executing it — an echo claiming it was skipped does not count.\n")
-	b.WriteString("Doc gating: if the job spec invokes /aim or /info — or asks in words for a doc, spec, or explanation — run Phase 1, the doc phase. Otherwise skipping the doc phase is the DEFAULT: the job spec is the contract; implement immediately.\n")
-	b.WriteString("Phase 1 has TWO paths and they are NOT the same workflow. Read the skill for the path you take BY PATH from your worktree — a personal skill of the same name would shadow it — and follow it end to end, including its \"Inside A Kraken Cell\" section, which owns the exact line that ends the phase. EXPLANATION path — /info, or any spec that asks how something already works instead of proposing a change: `.claude/skills/info/SKILL.md`. It is LIGHTER than /aim: one brief overview, one focused artifact per round " + op + " asks for, and zero questions rows. SPEC path — everything else, plus an explicit ask for a full artifact set: `.claude/skills/aim/SKILL.md`, which ends at the /do gate. Phase 2 begins when " + op + " sends '/do' in your pane; an EXPLANATION-path job never gets a '/do', so " + op + " accepts it straight from the board and it never opens a PR.\n")
-	b.WriteString("Phase 2 — implement: read `.claude/skills/do/SKILL.md` BY PATH and follow it, building exactly what's specified (the artifact set when Phase 1 ran, the job spec itself otherwise). Its cell section owns the build report, the PR it opens — every /do ends with one, under the branch and PR conventions that skill carries, opened BEFORE the manual-test gate — and the gate itself, where you stop; when " + op + "'s reply asks for changes, push them to that same PR, and when it passes the gate, shut test services down and STOP. Never invoke a /pr skill by name: kraken ships none. Kraken watches this cell's PRs and bumps your pane on failing checks or new comments; a merged PR never ends the job.\n")
+	b.WriteString("Never invoke destructive kraken commands or endpoints (the board's Done action, `k k`, /api/done, /api/kill — including test builds of them) against your own job's slug: your cell is that job, and a confirmed teardown decapitates you mid-run. Test destructive flows only against a scratch job fixture, and 'skipping' a destructive call means not executing it — an echo claiming it was skipped does not count.\n")
+	b.WriteString("Doc gating: if the job spec invokes /aim or /info — or asks in words for a doc, spec, or explanation — run Phase 1, the doc phase. Otherwise skipping the doc phase is the default: the job spec is the contract; implement immediately.\n")
+	b.WriteString("Phase 1 has two paths and they are not the same workflow. Read the skill for the path you take by path from your worktree — a personal skill of the same name would shadow it — and follow it end to end, including its \"Inside A Kraken Cell\" section, which owns the exact line that ends the phase. EXPLANATION path — /info, or any spec that asks how something already works instead of proposing a change: `.claude/skills/info/SKILL.md`. It is lighter than /aim: one brief overview, one focused artifact per round " + op + " asks for, and zero questions rows. SPEC path — everything else, plus an explicit ask for a full artifact set: `.claude/skills/aim/SKILL.md`, which ends at the /do gate. Phase 2 begins when " + op + " sends '/do' in your pane; an EXPLANATION-path job never gets a '/do', so " + op + " accepts it straight from the board and it never opens a PR.\n")
+	b.WriteString("Phase 2 — implement: read `.claude/skills/do/SKILL.md` by path and follow it, building exactly what's specified (the artifact set when Phase 1 ran, the job spec itself otherwise). Its cell section owns the build report, the PR it opens — every /do ends with one, under the branch and PR conventions that skill carries, opened before the manual-test gate — and the gate itself, where you stop; when " + op + "'s reply asks for changes, push them to that same PR, and when it passes the gate, shut test services down and stop. Never invoke a /pr skill by name: kraken ships none. Kraken watches this cell's PRs and bumps your pane on failing checks or new comments; a merged PR never ends the job.\n")
 	// The one-agent override is named here and nowhere else in the brief:
 	// its rules (which skill sections still bind, the single plan file, the
 	// review opt-in word) are direct/SKILL.md's, pinned there by
 	// TestSkillsOwnTheCellContract and banned from this brief by
 	// TestZeusBriefDoesNotRestateSkills. The brief's job is to make sure a
-	// `/direct` in the spec or the pane is read FIRST — before the phase
+	// `/direct` in the spec or the pane is read first — before the phase
 	// skill it modifies, which then runs as written minus the steps direct
-	// deletes — and to state the override's SCOPE: the crew paragraph
-	// above says the athena review runs every time, and that is a standing
-	// system-prompt instruction, which outranks a skill read once; a direct
-	// sentence that overrode only the phase skills left it in force, so the
-	// scope clause is the one summary of direct's effect the brief has to
-	// carry itself (TestZeusBriefNamesDirect pins it).
-	b.WriteString("`/direct` — when the job spec OPENS with `/direct`, or " + op + " types `/direct` (optionally naming a phase, e.g. `/direct do`) into your pane, read `.claude/skills/direct/SKILL.md` BY PATH FIRST, before the phase skill it modifies: it is used IN TANDEM with the three phase skills above — each still runs as written, and direct lists the steps it deletes (every one that needs a subagent, and the review rounds) — and for the rest of the job it overrides this brief's own crew and review paragraphs too (there is then no crew, and the review runs only when asked).\n")
+	// deletes — and to state the override's scope: the crew paragraph
+	// above says athena reviews every change before the PR, and that is a
+	// standing system-prompt instruction, which outranks a skill read once;
+	// a direct sentence that overrode only the phase skills left it in
+	// force, so the scope clause is the one summary of direct's effect the
+	// brief has to carry itself (TestZeusBriefNamesDirect pins it).
+	b.WriteString("`/direct` — when the job spec opens with `/direct`, or " + op + " types `/direct` (optionally naming a phase, e.g. `/direct do`) into your pane, read `.claude/skills/direct/SKILL.md` by path first, before the phase skill it modifies: it is used in tandem with the three phase skills above — each still runs as written, and direct lists the steps it deletes (every one that needs a subagent, and the review) — and for the rest of the job it overrides this brief's own crew and review paragraphs too (there is then no crew, and the review runs only when asked).\n")
 	return b.String()
 }
 
