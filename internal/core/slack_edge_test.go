@@ -62,7 +62,7 @@ const edgeSecret = "xoxp-EDGE-9f3a1c-DO-NOT-LEAK-THIS"
 // --- 1. SlackEnvPath -------------------------------------------------------
 
 // TestEdgeSlackEnvPathIsHomeRelative pins the repo's absolute filesystem rule
-// (CLAUDE.md: every path derives from util.Home()) on the new credential
+// (.claude/rules/kraken/filesystem.md: every path derives from util.Home()) on the new credential
 // file: a hardcoded /Users/<name> would pass every other test in this file.
 func TestEdgeSlackEnvPathIsHomeRelative(t *testing.T) {
 	home := edgeSandboxHome(t)

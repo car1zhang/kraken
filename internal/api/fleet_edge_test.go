@@ -302,6 +302,7 @@ func TestEdgeFleetPolicyForFallbacks(t *testing.T) {
 		{"/api/pair/devices", TierOwner},
 		{"/api/editor/open", TierOwner},
 		{"/api/finder/reveal", TierOwner},
+		{"/api/sql", TierOwner},
 		// AMENDED: the registry read is node tier, the three proxies stay paired
 		{"/api/nodes", TierNode},
 		{"/api/nodes/action", TierPaired},

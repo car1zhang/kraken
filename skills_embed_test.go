@@ -320,7 +320,12 @@ func TestSkillsOwnTheCellContract(t *testing.T) {
 			// no-restating rule), so this is their only home.
 			"kraken stack add", "kraken stack clear",
 			// the cell section: the crew, the PR step, the gate behind it
-			"Inside A Kraken Cell", "hephaestus", "athena-logic", "athena-edge", "athena-style",
+			// athena is one reviewer since Q1 of the simplify-harness job;
+			// athena-logic and athena-edge survive as the blind authors a
+			// job spec can ask for
+			"Inside A Kraken Cell", "hephaestus", "athena", "athena-logic", "athena-edge",
+			"The review is one reviewer, once, against the spec", "At most two fix rounds",
+			"only when the job spec asks for blind tests",
 			// the crew are TEAMMATES. The ownership line moved on 2026-08-21:
 			// the brief keeps the crew's IDENTITY (what makes an agent a
 			// teammate, when delegating is earned, teardown-on-acceptance,
@@ -338,9 +343,9 @@ func TestSkillsOwnTheCellContract(t *testing.T) {
 			// plus the read-the-implementation rule carry no counter-ban (a
 			// ban on prose that generic would false-positive), so this list
 			// is their only pin anywhere.
-			"The crew is the brief's crew, and the crew are TEAMMATES",
+			"The crew is the brief's crew, and the crew are teammates",
 			"read it there rather than re-deriving it here",
-			"Dispatch the implementer and the test authors in ONE message",
+			"Dispatch the implementer and the test authors in one message",
 			"no test list",
 			"never the failing assertion",
 			"a requirement nobody set", "a genuine product decision",
@@ -350,11 +355,13 @@ func TestSkillsOwnTheCellContract(t *testing.T) {
 			// steer clause, the Monitor ban and the no-wake rule. The brief
 			// carries only the exception sentence (crew_test.go pins that),
 			// so this is the procedure's only home.
-			"is a QUESTION ROUND", "only a P0 blocks", "questions pending:",
+			"is a question round", "only a P0 blocks", "questions pending:",
 			"then tell me to continue", "kraken questions add", "kraken questions remove",
 			"never arm a watch to poll the rows", "Kraken types nothing into the pane",
-			"ONE new Agent call, not three", "only the flagging variant(s)",
-			"BOTH gates have cleared its slice",
+			// the review's re-brief goes to the same athena by name (the
+			// three-variant "ONE new Agent call" resume retired with Q1)
+			"the re-review goes to the same athena by name",
+			"both gates have cleared its slice",
 			"correctness, bugs, and scalability", "edge cases and boundary conditions",
 			"CLAUDE.md compliance",
 			// step 9's acceptance sentence — the reworded survivor of the
@@ -383,7 +390,7 @@ func TestSkillsOwnTheCellContract(t *testing.T) {
 			// crew-neutral wording on purpose: this half of the file is what a
 			// standalone /do reads, where hephaestus and athena do not exist.
 			// The cell section below binds the roles to the names.
-			"author but do not run", "EVERY implementation slice is done",
+			"author but do not run", "every implementation slice is done",
 			"stop each still-running teammate with `TaskStop`", "There is no team-delete step",
 			"read-only exploration only",
 			"manual test ready:",
@@ -395,20 +402,21 @@ func TestSkillsOwnTheCellContract(t *testing.T) {
 			// never-ends-the-job and never-poll rules, and the ORDER —
 			// opened before the gate, every revision pushed to it
 			"### 8. Open The PR", "a cell never renames its branch", "gh pr create",
-			"git fetch origin && git checkout -B", "NEVER ends the job",
+			"git fetch origin && git checkout -B", "never ends the job",
 			"awaiting checks", "Never poll", "Every later change is a push to this PR",
 			"Open the PR, then stop at the manual-test gate",
 			// the two edges the PR-before-gate order creates: a push to a
 			// PR that merged while zeus waited, and a standalone /do on the
 			// base branch — plus the by-name ban the brief also carries
-			"while the PR is still OPEN", "the base branch itself",
+			"while the PR is still open", "the base branch itself",
 			"Never invoke a `pr` skill by name",
-			"JOB SPEC is the contract", "Never declare the job done",
+			"job spec is the contract", "Never declare the job done",
 			// the never-hard-wrap rule; see the same token on aim above. /do's
 			// copy binds 90-build-report.md, the one artifact a job that skips
 			// Phase 1 still ships — on that path neither aim nor info is read,
-			// so without this copy that report is bound by nothing.
-			"ONE source line",
+			// so without this copy that report is bound by nothing. Lower case
+			// here since do's all-caps stress was lowered (idea 10).
+			"one source line",
 		}},
 		// dream owns the nightly corroboration pass end to end: the
 		// destination rule (which is the only mistake here that is hard to
@@ -494,12 +502,13 @@ func TestSkillsOwnTheCellContract(t *testing.T) {
 			"No diagram cards at all", "No diagram card.", "You research it yourself",
 			// the build-phase deletions and what replaces them
 			"Skipped whole", "review skipped (direct)", "nothing delegated (direct)",
-			// the one agent set direct may spawn, and only on request — and
-			// the round is bounded to one re-review, which is the "long
-			// review rounds" the operator asked direct to eliminate
-			"athena-logic", "athena-edge", "athena-style", "model: opus",
+			// the one agent direct may spawn, and only on request — and the
+			// round is bounded to one re-review, which is the "long review
+			// rounds" the operator asked direct to eliminate (one athena since
+			// Q1 of the simplify-harness job)
+			"`athena` as one named teammate", "model: opus",
 			"BLOCKING means you would not ship the tree as it stands",
-			"re-review ONCE with only the flagging variant(s)",
+			"re-review once, by the same athena",
 			// the explanation path's defining constraint survives the override
 			"no open questions ever",
 			// the closing lines stay the phase skills'
@@ -510,11 +519,11 @@ func TestSkillsOwnTheCellContract(t *testing.T) {
 			// solo outranks the review word: a solo job has no agents at all
 			"solo means no teammates and no subagents at all",
 			// the override's scope reaches the brief's crew paragraph — the
-			// review-every-time rule in particular, which is the one the
+			// review-every-change rule in particular, which is the one the
 			// skill's whole point contradicts
-			"its rule that the athena review runs every time",
+			"its rule that athena reviews every change before the PR",
 			// the never-hard-wrap and TLDR rules; see the same tokens on aim
-			"ONE source line", "opens with a one-liner stating its main message",
+			"one source line", "opens with a one-liner stating its main message",
 			// the feedback prohibition, as a prohibition (dream's verb)
 			"never marked",
 		}},

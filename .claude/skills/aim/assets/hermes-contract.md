@@ -7,27 +7,37 @@ treatment classes are *named* for hues (`red`, `blue`, …) but you pick them by
 make, never by taste — see `## Colour Semantics`; the stylesheet owns what they look like.
 The host document's stylesheet renders every asset in this kit correctly, in both light and
 dark mode.
-Your entire creative budget goes to layout and labeling. Fragments are STATIC: the board's
+Your entire creative budget goes to layout and labeling. Fragments are static: the board's
 display compiles cards into animated scenes at view time, so you author no SMIL and no
-motion of any kind (see `## Animation Rules — RETIRED`).
+motion of any kind (see `## Animation Rules (retired)`).
 
 Before you write a single label, Read `.claude/skills/humanizer/SKILL.md` (worktree-relative,
-like this file) in full, and apply it to the wording you choose: labels, edge text, titles and
-legends in the figure, and the prose of your report. Use its embedded mode: final text only,
-never its draft or its list of remaining patterns. It edits wording, never content. Every entity,
-fact, number and name your brief gives stays, and these stay byte for byte: label text the brief
-gives as exact wording, code refs, ids, values, and the lint command and linter output in your
-report, which are not prose. Run it as one check over your labels before each `Write` or `Edit`,
-never as a draft-and-rewrite per label. At label scale the patterns that matter most are title
-case, inflated words and sales language.
+like this file) in full, once per session and again after a compaction, and apply it to the
+wording you choose: labels, edge text, titles and legends in the figure, and the prose of your
+report. Use its embedded mode: final text only, never its draft or its list of remaining
+patterns. It edits wording, never content. Every entity, fact, number and name your brief gives
+stays, and these stay byte for byte: label text the brief gives as exact wording, code refs, ids,
+values, and the lint command and linter output in your report, which are not prose. At label
+scale the patterns that matter most are title case, inflated words and sales language.
+
+## Done
+
+Write the fragment to the path your brief names. Your brief gives you one lint command with
+its flags filled in; run it as given after you write. You are done when it prints
+`<fragment>: clean` for every fragment you own. Any finding it prints, warnings included, is
+yours to fix; if you believe a warning is wrong for this figure, say why in your report and
+your lead decides. The linter cannot see two rules in this file, so check them by eye once the
+lint is clean: the 24px gap between unrelated elements, and labels crossing boxes or edges
+(both under `## Geometry Rules`). Then write your report to the path your brief names: the lint
+command, its full output, and anything this file tells you to report.
 
 Work top-down: scan the Parts Index for what you need, jump to that part's entry, copy its
 markup, fill the placeholders. Every component box also gets a silhouette — look its kind up
 in the Shape Kit and use that class. If you need something that isn't a part, check the
 Composition Recipes — most "missing" shapes are compositions of existing parts. Only if
-neither has it do you approximate with the closest part; you NEVER invent new classes,
+neither has it do you approximate with the closest part; you never invent new classes,
 attributes, or markup shapes — with exactly one carve-out, `data-code`, the one metadata
-attribute this kit sanctions (see `### Code refs` in the Shape Kit). Its VALUE always comes
+attribute this kit sanctions (see `### Code refs` in the Shape Kit). Its value always comes
 from your brief; the carve-out lets you place the attribute, never invent what it says.
 
 Every snippet below is copy-paste-ready. Placeholders (`X`, `Y`, `W`, `H`, `CX`, `CY`, `…`)
@@ -78,15 +88,15 @@ only the middle one is a number; substituting all three silently draws a differe
 | Magnitude bar | `<g class="bar">` | before/after quantities, simple comparisons |
 | Axis | `<path class="axis">` | timelines, chart baselines, tick marks |
 | Region / zone | `<g class="region">` | shaded areas: windows, coverage zones, phases |
-| Diagram title | `<text class="title">` | REQUIRED, one per diagram: the takeaway, top-left |
+| Diagram title | `<text class="title">` | required, one per diagram: the takeaway, top-left |
 | Annotation note | `<text class="note">` | free-floating explanatory text, takeaways, legends |
 | Edge | `<path class="edge">` | every connection/arrow |
 | Edge variants | `edge dashed` + the six treatments | indirect relationship; same claims as on boxes |
 | Edge label | `<text class="edgeLabel">` | text on or beside an edge |
-| Flow dot | `<circle class="flow-dot">` | LEGACY — never author one; documented so old fragments stay interpretable |
+| Flow dot | `<circle class="flow-dot">` | legacy: never author one; documented so old fragments stay interpretable |
 | Arrow marker | `<marker>` in defs | the one arrowhead definition per SVG |
 | De-emphasis | add class `dim` | fade untaken paths / background context |
-| Code ref | add attribute `data-code="path:line"` | the brief-assigned code location a component box or an edge stands for — the ONE metadata attribute in this kit (see Shape Kit → Code refs) |
+| Code ref | add attribute `data-code="path:line"` | the brief-assigned code location a component box or an edge stands for — the one metadata attribute in this kit (see Shape Kit → Code refs) |
 
 The silhouette rows above gloss their part in one noun. Kind synonyms live in exactly one
 place — the Shape Kit's kind → shape lookup — so look your brief's kind up there, never here.
@@ -288,7 +298,7 @@ A thin baseline with optional tick marks, for timelines and bar charts. Ticks ar
 ### Region / zone
 
 A soft tinted area behind other parts — a time window on a timeline, a coverage zone, a
-highlighted phase, a spatial area. The only part allowed to sit UNDER other elements (draw
+highlighted phase, a spatial area. The only part allowed to sit under other elements (draw
 it first, then draw parts on top of it). Label goes top-left inside. `region` is
 scaffolding: it is blue-tinted by default construction and that default carries no claim.
 Add a treatment (`region red`, `region green`, …) only when the zone itself carries one, and
@@ -302,13 +312,12 @@ colour may never do.
 </g>
 ```
 
-**The ONLY `<text>` that may sit as a direct child of a `region` (or `group`) `<g>` is that
+**The only `<text>` that may sit as a direct child of a `region` (or `group`) `<g>` is that
 container's own label.** The stylesheet's `.region > text` direct-child rule claims any
 direct-child text as the container's start-anchored 12px label, and the linter's anchor
 heuristic reads ancestor classes the same way — so a centred `title`, `edgeLabel`, or other
 free-floating text written directly inside the container renders start-anchored at label
-size (measured: a centred label shipped ~77px off the page edge this way, and three
-renderers in one night each rediscovered the trap alone). Any other text inside a
+size, and can land far off the page edge. Any other text inside a
 region/group nests inside its own part's `<g>` (a `note`, a `cell`, a box) — never bare.
 
 ### Diagram title
@@ -348,14 +357,14 @@ Variants — swap or add a class, never change the shape of the tag:
 |---|---|
 | `edge dashed` | **indirect** — the relationship is real but is not a direct synchronous call (async, deferred, mediated, implicit) |
 | `edge grey` | a removed relationship — renders muted + dotted `∅` |
-| `edge red` | this edge is critically wrong — confirmed AND critical `✗` |
+| `edge red` | this edge is critically wrong — confirmed and critical `✗` |
 | `edge yellow` | this edge is suspect: likely wrong, or wrong but tolerable `⚠` |
 | `edge green` | this edge was broken and now works, or this check passes `✓` |
 | `edge blue` | this change adds this edge `+` |
 | `edge purple` | this edge is unorthodox — a reader would get it wrong `★` |
 
-`edge dashed` has exactly ONE meaning: indirect. It used to carry five, which made it
-unreadable. An **untaken alternative** is now `dim`, not dashed. A **gate or check** is
+`edge dashed` has exactly one meaning: indirect. An **untaken alternative** is `dim`, not
+dashed. A **gate or check** is
 simply a labelled edge — the condition goes in an `edgeLabel`, not in the line style.
 
 The six treatments mean the same thing on a `<path class="edge …">` as on a `<g>`, and the
@@ -392,7 +401,7 @@ from your brief and you never invent one. See the Shape Kit's `### Code refs`.
 </text>
 ```
 
-### Flow dot (LEGACY — never author)
+### Flow dot (legacy, never author)
 
 Retired: fragments ship static, and the board's compiled view generates motion from edge
 geometry itself. The part stays documented so already-shipped fragments remain interpretable —
@@ -440,8 +449,8 @@ resulting class on the `<g>`.
   is a lint failure.
 - **Shape is orthogonal to treatment.** `grey` / `red` / `yellow` / `green` / `blue` /
   `purple` / `dim` compose with every silhouette: `<g class="proc red">` is a process that is
-  confirmed-and-critically wrong. The silhouette says what KIND of thing it is; the treatment
-  says what is going ON with it. Never use one for the other's job.
+  confirmed-and-critically wrong. The silhouette says what kind of thing it is; the treatment
+  says what is going on with it. Never use one for the other's job.
 - **Shape never replaces the kind text.** Every *component* box states its kind in text as
   well: shape is the fast channel, text is the ground truth. The Kind tags section below says
   where the line goes and which parts carry none; every snippet already carries it.
@@ -492,7 +501,7 @@ right column is the class you put on the `<g>`. Kind synonyms live here and nowh
 | Kind | Shape class | Silhouette |
 |---|---|---|
 | Go package, module, library, npm package, embedded FS, skill bundle | `pkg` | rect with two tabs protruding left (UML component) |
-| machine, host, VM, device, Mac, phone | `machine` | 3D box (front + top + right faces) — a component, so it consumes a nesting level; a machine acting only as a BOUNDARY around other components is a `group` labeled `— machine` instead (containment tool #2 below), which is what keeps `machine > store > table` from tripping `NEST_DEPTH` |
+| machine, host, VM, device, Mac, phone | `machine` | 3D box (front + top + right faces) — a component, so it consumes a nesting level; a machine acting only as a boundary around other components is a `group` labeled `— machine` instead (containment tool #2 below), which is what keeps `machine > store > table` from tripping `NEST_DEPTH` |
 | external third-party service (GitHub API, Anthropic API, ngrok, Supabase) | `cloud` | cloud outline |
 | ownership / process / network / package / file-ownership boundary | `group` | dashed container, labeled `<name> — <boundary type>` |
 | sequence participant | `lane` | header rect + dashed lifeline |
@@ -549,7 +558,7 @@ lines with it. Where the line goes:
 ### Code refs — the `data-code` attribute
 
 A **code ref** links a component box, or an edge, to the place in the repo it stands for, so a
-reader can open that line straight from the rendered card. It is the ONE metadata attribute
+reader can open that line straight from the rendered card. It is the one metadata attribute
 this kit sanctions — the single carve-out to "never invent new attributes" at the top of this
 file — and everything about it is decided by your brief.
 
@@ -560,7 +569,7 @@ at a span, and a line:column (`web/_ui/src/lib/codeRefs.ts:76:17`) at a position
 this section is a real location in this repo, checked before it was written down — the rule
 below applies to the rule's own examples first.
 
-**The separator is a COLON, never a `#`.** A hash ref is wrong on its own terms — it is not the
+**The separator is a colon, never a `#`.** A hash ref is wrong on its own terms — it is not the
 shape the opener parses — and once the characters after it read as hex it is wrong a second
 time: `#` followed by 3-8 hex-alphabet characters is exactly what the COLOR_LITERAL scan hunts
 for, so `data-code="board.go#375"` fails your fragment as a *colour literal* as well, a rule
@@ -569,7 +578,7 @@ it fails only as a malformed ref — the collision needs three.) A ref may also 
 whitespace, `{`, `*` or `?`, may never start with `/`, and may never contain a `..` segment.
 
 **Your brief assigns every ref; you never invent one.** The same rule as a treatment, and for
-the same reason: a ref is a factual claim about where code lives, it can be WRONG, and you
+the same reason: a ref is a factual claim about where code lives, it can be wrong, and you
 have no way to check it — the lead verified each one existed before briefing you. A box the
 brief gave no ref for carries none. If a box obviously *should* have one and the brief is
 silent, say so in your report rather than guessing a plausible path.
@@ -593,9 +602,9 @@ call site for that relationship. Parts are not components and take no ref: `pill
 
 `lint_svg.py` checks the shape of every ref it finds (`CODE_REF_FORMAT`, a failure) and warns
 when a ref names a bare filename with no directory (`CODE_REF_BASENAME`) — prefer the full
-repo-relative path, since a basename leaves the opener guessing between same-named files. Its
-`--code-refs` flag additionally warns on component boxes carrying no ref at all
-(`CODE_REF_MISSING`); your brief says whether to run with it.
+repo-relative path, since a basename leaves the opener guessing between same-named files. When
+your brief's lint command carries `--code-refs`, it also warns on component boxes carrying no
+ref at all (`CODE_REF_MISSING`).
 
 ### Silhouette snippets
 
@@ -918,7 +927,7 @@ substituting alone fits the cloud to the box you reserved: it spans `X … X+W` 
 
 The second `tspan`'s kind line reads `external service`, exactly as the snippet writes it —
 the kind → shape table's left column (`external third-party service (…)`) is brief
-vocabulary for CHOOSING the shape, never rendered text. When a brief's kind phrase and this
+vocabulary for choosing the shape, never rendered text. When a brief's kind phrase and this
 snippet disagree, match the snippet and the set's sibling fragments.
 
 The label anchors at `Y+H*0.55+18`, not at `CY` — **both lines must sit below the humps'
@@ -929,13 +938,13 @@ shoulder the body is one full-width span, which is what buys `cloud` a `W - 32` 
 what sets its 88px minimum height: the two-line block plus its clearance has to fit in the
 `0.45H` below the shoulder.
 
-That minimum SCALES with the label's line count, so derive `H` from the line count before
+That minimum scales with the label's line count, so derive `H` from the line count before
 reserving the box rather than re-deriving the geometry after text overflows: the block below
 the shoulder is `18 + (lines−1)·15.6 + 6` tall (first-baseline offset, `1.2em` steps at the
 13px size, descender clearance) and must fit in `0.45H` — 2 lines is the 88 minimum above,
 3 lines needs `H ≥ 123`, 4 needs `H ≥ 158`, 5 needs `H ≥ 192` (1 line is unreachable — the
 kind line above makes every cloud label at least two). Round up to a comfortable value
-rather than shaving to the bound. And at 3+ lines the first tspan STAYS at `dy="-0.6em"`
+rather than shaving to the bound. And at 3+ lines the first tspan stays at `dy="-0.6em"`
 with the extra rows added downward only — never re-centre the block on the anchor: the
 shoulder clearance is an absolute 18px offset while the shoulder itself is a fraction of
 `H`, so a re-centred block pushes its top line into the cusps at heights this table
@@ -1083,7 +1092,7 @@ you do not have a treatment; you have a decoration, and the box goes neutral.
 | class | means | glyph |
 |---|---|---|
 | `grey` | missing · absent · removed | `∅` |
-| `red` | critically wrong — confirmed AND critical | `✗` |
+| `red` | critically wrong — confirmed and critical | `✗` |
 | `yellow` | warning · likely wrong · less critically wrong | `⚠` |
 | `green` | fixed · passing · working | `✓` |
 | `blue` | new · added | `+` |
@@ -1102,7 +1111,7 @@ only 1.46 : 1 away from what `dim` already does to an ordinary box (1.84 : 1 in 
 absence and background context would be near-indistinguishable. The signal is the border
 style, which is also why `grey` is the one treatment that survives greyscale.
 
-`grey dim` — a thing both absent AND outside this figure's story — is the stacking that pins
+`grey dim` — a thing both absent and outside this figure's story — is the stacking that pins
 this down. `dim` composes with any treatment, but grey is the one it could *collide* with, and
 it only stays distinct while `dim` remains **opacity-only**: the moment `dim` grows a border
 or a hue of its own, absence and background context collapse back into each other. Never ask
@@ -1117,7 +1126,7 @@ takes the system down; a check that fails and blocks; data that is provably corr
 
 Everything else that is wrong: suspected at any severity, or confirmed but tolerable. A
 race you think is there but have not caught; a slow path; a value that is off but survivable.
-When you are choosing between red and yellow and you hesitate, that hesitation IS the answer
+When you are choosing between red and yellow and you hesitate, that hesitation is the answer
 — hesitation means unconfirmed, and unconfirmed is yellow.
 
 ### green — fixed, passing, working
@@ -1141,12 +1150,12 @@ Purple is the only treatment whose claim is about the reader rather than the sys
 is the one you should reach for least often.
 
 **The purple chip.** Purple is a state claim only when the box carries no other treatment.
-When a box already carries a treatment AND is unorthodox, the unorthodoxy rides on an
-ADJACENT `pill purple` reading `★ <reason>` — never two treatments on one `<g>`.
+When a box already carries a treatment and is unorthodox, the unorthodoxy rides on an
+adjacent `pill purple` reading `★ <reason>` — never two treatments on one `<g>`.
 
 ### Two decisive rules
 
-- **red vs yellow.** Red requires **confirmed AND critical**. Yellow takes everything else
+- **red vs yellow.** Red requires **confirmed and critical**. Yellow takes everything else
   that is wrong: suspected at any severity, or confirmed but tolerable.
 - **blue vs green.** **Provenance vs state.** New in this change → blue. Existed, was broken,
   now works → green. A newly added thing that also works is blue.
@@ -1160,7 +1169,7 @@ ADJACENT `pill purple` reading `★ <reason>` — never two treatments on one `<
    painting a whole taken path `blue`, or every cell a stage changed, is one claim made about
    several things at once, which is exactly right.
 2. **Colour is never a magnitude or a rank.** One sanctioned exception, stated here so nobody
-   has to guess: red and yellow ARE a deliberate two-level severity pair, and they are the
+   has to guess: red and yellow are a deliberate two-level severity pair, and they are the
    only ordinal in the palette. green → yellow → red as a three-point scale is still banned,
    and so is any hue ramp standing in for a number. Numbers get a `bar`, an `axis`, or a
    `badge`.
@@ -1221,7 +1230,7 @@ approval:
 - **Colour as magnitude (ban 2) is not checked at all.** Nothing anywhere will notice a
   green→yellow→red ramp standing in for a number.
 
-A clean lint run means you broke none of the four rules above. It does not mean the figure's
+A clean lint run means you broke none of the rules in the table above. It does not mean the figure's
 claims are right.
 
 ## Composition Recipes
@@ -1230,11 +1239,11 @@ No new markup — these are kit parts composed. Copy and adapt. Databases, docum
 are not here: they are the `store`, `file` and `queue` silhouettes in the Shape Kit.
 
 **Payload card** — a stacked column of abutting `cell`s, one `field: value` per cell,
-optionally with a `cell head` header naming the payload. THE way to show a request body,
+optionally with a `cell head` header naming the payload. The way to show a request body,
 event, or record — never a raw JSON blob.
 
 **Schedule / calendar strip** — a `cell` grid: `cell head` headers for days/times, data
-cells with ✓ (`cell green`) / ✗ (plain) / values. THE way to show slots, availability,
+cells with ✓ (`cell green`) / ✗ (plain) / values. The way to show slots, availability,
 time-bucketed anything.
 
 **Callout** — a `note` plus a `dashed` edge pointing at the target (route around, attach
@@ -1251,7 +1260,7 @@ at the target's border):
 <path class="edge" d="M RIGHT,CY-10 c 40,0 40,20 0,20" marker-end="url(#MARKER_ID)"/>
 ```
 
-**Pulse highlight (LEGACY — never author)** — retired with all fragment animation: fragments
+**Pulse highlight (legacy, never author)** — retired with all fragment animation: fragments
 ship static and the compiled view owns motion. Old fragments may carry an opacity pulse
 (`<animate attributeName="opacity" values="1;0.55;1" …>`) inside a box's `<g>`; do not write
 a new one. "Currently running" is still not a treatment — an active stage is marked by the
@@ -1285,7 +1294,7 @@ second copy of this vocabulary (edit both together). Do not do them even once:
   A named color can only reach the page through a `fill=`/`stroke=` or a `style=`, and both of
   those are banned outright above. Note `class="node red"` is not a color literal: `red` there
   is a treatment class, and the stylesheet — not you — decides what it paints. The linter scans
-  raw source lines for these, so a literal `#` in visible TEXT whose digits read as hex — a PR
+  raw source lines for these, so a literal `#` in visible text whose digits read as hex — a PR
   or issue number like `PR #8832` — trips the same check: write it `PR &#35;8832` (the entity
   renders as `#` and the scan skips `&`-prefixed matches). Never silently drop the `#` — that
   mutates content to satisfy a style rule.
@@ -1311,7 +1320,7 @@ second copy of this vocabulary (edit both together). Do not do them even once:
   `## Colour Semantics` → `grey`).
 - `<line>` elements for edges — edges are `<path class="edge">`
 - `<foreignObject>`, `<image>`, or any `<script>`
-- **The one PERMITTED attribute outside the markup shapes above**: `data-code="path:line"`, on a
+- **The one permitted attribute outside the markup shapes above**: `data-code="path:line"`, on a
   component box's `<g>` or an edge's `<path>`. It is the only metadata attribute in this kit, its
   value always comes from your brief, and the separator is a colon — a `#` there is both the wrong
   shape and, when its characters read as hex, a `COLOR_LITERAL` failure about paint. Everything
@@ -1333,18 +1342,17 @@ second copy of this vocabulary (edit both together). Do not do them even once:
   inside the `viewBox` edges.
 - Route edges to attach at box borders (not box centers/interiors) and route them **around**
   other boxes, never through them.
-- **Reserve routing lanes at layout time, before any band is committed**: for every planned
-  edge run, leave a clear corridor (24px+ wide) through the layout it will cross — a layout
-  placed band-by-band with edges drawn last has no legal routing lanes left, and the final
-  band then moves boxes that earlier bands already settled. Two lane-blockers are easy to
-  miss because they are not boxes: a group's own label, and step badges — an edge routed
-  through either passes the linter and fails the eye.
+- **Reserve routing lanes at layout time**: for every planned edge run, leave a clear
+  corridor (24px+ wide) through the layout it will cross before you place the boxes around
+  it; a layout with edges drawn last has no legal routing lanes left. Two lane-blockers are
+  easy to miss because they are not boxes: a group's own label, and step badges. An edge
+  routed through either passes the linter and fails the eye.
 - Keep at least 24px of gap between unrelated elements (grid cells may abut within a grid).
 - Escape `<` and `>` in label text as `&lt;` and `&gt;`.
 
-## Animation Rules — RETIRED
+## Animation Rules (retired)
 
-Every fragment ships STATIC — flow diagrams included. The board's display compiles diagram
+Every fragment ships static, flow diagrams included. The board's display compiles diagram
 cards into animated isometric scenes at view time and generates conduit motion from each
 edge's own geometry and direction, so authoring SMIL buys nothing and costs a lint/review
 surface. Concretely:
@@ -1354,13 +1362,13 @@ surface. Concretely:
   edge labels, step badges.
 - No JavaScript, ever (unchanged).
 - Already-shipped fragments that carry flow dots or the old pulse recipe remain valid — the
-  stylesheet and the host card's reduced-motion pause still cover them — but a fix round on
-  such a fragment never adds new animation.
+  stylesheet and the host card's reduced-motion pause still cover them — but an edit to such
+  a fragment never adds new animation.
 
 ## Worked-Example Diagrams
 
 When your brief asks for a worked example or an example-data visualization, the diagram's
-job is to show ONE concrete instance, not the abstract structure:
+job is to show one concrete instance, not the abstract structure:
 
 - Use the **exact example values given in your brief** — real names, ids, and field values.
   Never generic fillers like `value1` or `<id>`.
@@ -1368,8 +1376,8 @@ job is to show ONE concrete instance, not the abstract structure:
   `cell head` row/column headers; a schedule as a labeled day/time strip of cells; a
   payload as a stacked column of `field: value` cells — never as a blob of raw JSON text.
 - **Intervals get a timeline, not a table.** The day/time-strip rule above covers slot
-  MEMBERSHIP (which day, which slot, present or absent). When the figure's subject is the
-  RELATIONSHIP between time intervals — overlap, containment, a gap, a duration, a
+  membership (which day, which slot, present or absent). When the figure's subject is the
+  relationship between time intervals — overlap, containment, a gap, a duration, a
   threshold on a boundary — draw one shared `axis` and put each interval on it as a
   `region` (or `bar`) spanning its real extent, so the relationship is geometry rather
   than a sentence. If a verdict label would have to say `overlap 8h`, `≥ 30m`, or
@@ -1384,7 +1392,7 @@ job is to show ONE concrete instance, not the abstract structure:
   example actually takes with **`blue` on both the boxes and the edges** — the taken path is
   what this figure introduces to the reader, which is provenance, not success. Untaken
   alternatives stay `dim` (and `dashed` only if the relationship is genuinely indirect).
-- Worked examples ship static like every other figure (`## Animation Rules — RETIRED`):
+- Worked examples ship static like every other figure (`## Animation Rules (retired)`):
   the taken path is carried by the `blue` treatment and the `step` badges, and the board's
   compiled view adds the motion at display time.
 
@@ -1395,8 +1403,7 @@ The marker id and the path/element id prefix for a diagram are assigned to you i
 diagrams in a document share one HTML id namespace, so an id collision between two fragments
 breaks both.
 
-The root `<svg>` element takes NO id at all — a fragment's identity belongs to the host
+The root `<svg>` element takes no id at all — a fragment's identity belongs to the host
 card, and ids exist only for internal references (markers, paths, animations). A bare
-`id="<diagram-id>"` on the root hard-fails `ID_PREFIX` against your assigned prefix; two
-renderers in one night each escalated that collision to their lead because nothing stated
-the rule. Leave the root bare.
+`id="<diagram-id>"` on the root hard-fails `ID_PREFIX` against your assigned prefix. Leave
+the root bare.

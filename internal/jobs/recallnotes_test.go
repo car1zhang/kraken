@@ -36,9 +36,21 @@ func leadNotesJob(t *testing.T, st *store.Store, slug, session string) *store.Jo
 
 func leadNotesFire(t *testing.T, st *store.Store, slug, session, prompt string) string {
 	t.Helper()
-	return Recall(context.Background(), st, RecallRequest{
+	return withoutResourceBlock(Recall(context.Background(), st, RecallRequest{
 		SessionID: session, Event: "UserPromptSubmit", Slug: slug, Prompt: prompt,
-	})
+	}))
+}
+
+// withoutResourceBlock drops the resource block Recall appends for a lead
+// session (resourcectx.go) and the blank line before it, so tests about the
+// notes and goals blocks can keep asserting exact or empty results: a stored
+// job always has a creation time, so a lead firing always carries that block.
+func withoutResourceBlock(s string) string {
+	i := strings.Index(s, resourceHeader)
+	if i < 0 {
+		return s
+	}
+	return strings.TrimSuffix(s[:i], "\n")
 }
 
 func TestLeadNotesRecallDeliversFeedbackAndAnswersOnce(t *testing.T) {

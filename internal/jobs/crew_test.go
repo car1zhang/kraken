@@ -35,11 +35,17 @@ func TestZeusBrief(t *testing.T) {
 		// derive, and the reason the skills can speak in <cellDir> terms
 		"Cell paths", CellArtifacts(j), docFragmentsDir(j),
 		"only board-visible directory",
-		// both row families arrive as silent updates, so the re-read rule
-		// lives in the brief (in context every turn) rather than in a skill
-		// (read once per phase)
-		"SILENT row updates", "EVERY resume",
+		// both row families change silently and the recall hook delivers
+		// each new row; the brief names the two read verbs as the full lists
+		// (the every-resume re-read went with Q3 of the simplify-harness job,
+		// handoff's resume keeps its own)
+		"both change silently", "a kraken hook hands each new feedback row",
 		"kraken questions get x", "kraken feedback get x",
+		// the two read-and-report verbs every cell may use
+		"`kraken problem \"<text>\"`", "`kraken sql \"<query>\"`",
+		// only zeus' pane exports KRAKEN_JOB_SLUG, so a teammate's problem
+		// row needs the slug passed explicitly
+		"tell teammates to add `--slug x`",
 		// capital K: the clause now opens a sentence, where before it followed
 		// a semicolon
 		"Kraken owns feedback entry creation and edits",
@@ -53,30 +59,28 @@ func TestZeusBrief(t *testing.T) {
 		// would leave the column with no writer anywhere; and dropping the
 		// re-read warning leaves a cell re-acting on every note it has already
 		// handled on every resume, since the row no longer records that.
-		"ACT on each feedback entry you have not already handled",
-		"Never mark an entry ADDRESSED unless the skill you are following for this job",
-		"does NOT stop reading as open once you have handled it",
+		"Act on each feedback entry you have not already handled",
+		"Never mark an entry addressed unless the skill you are following for this job",
+		"does not stop reading as open once you have handled it",
 		".claude/skills/dream/SKILL.md",
-		// three named single-dimension athena review variants. The review
-		// round's choreography (one-message dispatch, the ONE-Agent-call
-		// resume, re-review scoping) moved to do/SKILL.md's cell section on
-		// 2026-08-21 — pinned there by TestSkillsOwnTheCellContract, banned
-		// from returning here by TestZeusBriefDoesNotRestateSkills — so the
-		// brief pins only the variants' NAMES, which are cell identity.
-		"athena-logic", "athena-edge", "athena-style",
-		// the crew are TEAMMATES: named Agent-tool spawns with real panes, not
+		// the one reviewer, named: the review's choreography is
+		// do/SKILL.md's, so the brief pins only the name, which is cell
+		// identity (Q1 of the simplify-harness job retired the three
+		// single-dimension variants)
+		"one teammate you name athena reviews the change once against the spec",
+		// the crew are teammates: named Agent-tool spawns with real panes, not
 		// anonymous in-process subagents
-		"delegate real work, it goes to TEAMMATES",
+		"delegate real work, it goes to teammates",
 		"implementation slices to teammates you name hephaestus",
 		// the doc-gating rule: zeus' own call from the spec text, never a job
 		// field, with skip as the stated default
-		"Doc gating", "/aim or /info", "doc, spec, or explanation", "DEFAULT",
+		"Doc gating", "/aim or /info", "doc, spec, or explanation", "is the default",
 		"the job spec is the contract; implement immediately",
-		// Phase 1's two paths, each delegating to its skill BY PATH (a
+		// Phase 1's two paths, each delegating to its skill by path (a
 		// personal skill of the same name would shadow it)
-		"Phase 1 has TWO paths", "EXPLANATION path", "SPEC path", "BY PATH",
+		"Phase 1 has two paths", "EXPLANATION path", "SPEC path", "by path",
 		".claude/skills/info/SKILL.md", ".claude/skills/aim/SKILL.md",
-		"LIGHTER than /aim", "zero questions rows",
+		"lighter than /aim", "zero questions rows",
 		// the gates themselves are cell policy: /do opens phase 2, and an
 		// explanation job never gets one
 		"'/do'", "never gets a '/do'", "never opens a PR",
@@ -84,7 +88,7 @@ func TestZeusBrief(t *testing.T) {
 		// pr skill folded into it in job 624): the brief says the PR opens
 		// BEFORE the gate and that gate-time revisions are pushed to it
 		"Phase 2", ".claude/skills/do/SKILL.md", "the PR it opens",
-		"BEFORE the manual-test gate", "push them to that same PR",
+		"before the manual-test gate", "push them to that same PR",
 		// a personal /pr skill would shadow nothing now, but it is still
 		// reachable by name, and it carries rules (a branch rename, an
 		// interactive prompt) the pipeline forbids — so the brief keeps the
@@ -96,7 +100,7 @@ func TestZeusBrief(t *testing.T) {
 		// the final message's FIRST sentence must be the whole TLDR — the
 		// board's detail line is all he reads, and a message whose point sits
 		// in paragraph two is a message that never reached him
-		"FIRST sentence as the whole TLDR",
+		"first sentence as the whole TLDR",
 	} {
 		if !strings.Contains(brief, want) {
 			t.Errorf("brief missing %q", want)
@@ -112,6 +116,12 @@ func TestZeusBrief(t *testing.T) {
 		"questions.yaml", "answered-at:", "- id: Q1",
 		// there is no more job-level skip-doc field or flag
 		"skip-doc", "skip_doc", "SkipDoc",
+		// the questions/feedback re-read on every resume is gone (Q3): the
+		// recall hook delivers each new row, and handoff's resume keeps its
+		// own re-read
+		"on every resume", "EVERY resume",
+		// the three single-dimension review variants are retired (Q1)
+		"athena-style",
 	} {
 		if strings.Contains(brief, unwanted) {
 			t.Errorf("brief still mentions %q", unwanted)
@@ -211,6 +221,13 @@ func TestZeusBriefDoesNotRestateSkills(t *testing.T) {
 			{"a genuine product decision", "do"},
 			{"never the failing assertion", "do"},
 			{"gate that judges its output", "do"},
+			// blind authorship runs only when a job spec asks for it (Q1 of
+			// the simplify-harness job), so its author names and its
+			// arbitration verdicts are do/SKILL.md's alone now
+			{"athena-logic", "do"},
+			{"athena-edge", "do"},
+			{"contract defect", "do"},
+			{"Arbitrate the join", "do"},
 			// PR mechanics — do/SKILL.md's step 8 and its cell section, since
 			// the pr skill folded into do (job 624)
 			{"gh pr create", "do"},
@@ -299,12 +316,14 @@ const zeusBriefCeiling = 13_500
 // copies of one 1-10 ruler is exactly the drift
 // TestZeusBriefDoesNotRestateSkills exists to prevent.
 //
-// WHY IT MEASURES A LONG SLUG. The brief carries the slug NINE times: six
+// WHY IT MEASURES A LONG SLUG. The brief carries the slug ten times: seven
 // direct interpolations plus one each inside CellBranch, CellArtifacts and
-// docFragmentsDir. (It was ten until the feedback paragraph stopped naming
-// the `kraken feedback addressed <slug>` call — that verb is the nightly
-// pass' alone now, so the brief states the prohibition and never the call.)
-// Every extra slug character therefore costs nine bytes, and
+// docFragmentsDir. (It was ten, then nine once the feedback paragraph
+// stopped naming the `kraken feedback addressed <slug>` call — that verb is
+// the nightly pass' alone now — and ten again since the simplify-harness job
+// gave the `kraken problem` line a `--slug <slug>` for teammates, whose panes
+// do not export KRAKEN_JOB_SLUG.) Every extra slug character therefore costs
+// ten bytes (nine in the restatements below, which predate that line), and
 // for its entire life until this change the input it measured was the 4-character
 // "lean" — which is the SHORTEST brief the function can emit, not a
 // representative one. Measured this session against ~/Documents/pluto: 25
@@ -529,6 +548,15 @@ const zeusBriefCeiling = 13_500
 // Measured: 13,491 -> 13,488 at the 48-char slug, leaving **12** under the
 // ceiling, interpolation count unchanged at nine.
 //
+// RESTATED 2026-12-09 for the simplify-harness job, under the same condition:
+// the ceiling did not move. The crew paragraph went to the new default (zeus
+// alone, hephaestus when the work splits, blind authorship on request, one
+// athena review), the questions/feedback re-read on every resume went (the
+// recall hook delivers each row), the mental-model lookup became available
+// rather than required, and one line named `kraken problem` (with a
+// `--slug <slug>` for teammates) and `kraken sql`. Measured: 12,809 -> 12,471
+// at the 48-char slug, interpolation count nine -> ten.
+//
 // However much headroom the latest restatement records — read the live number
 // from the test log, never from prose here — the way to fund a new clause is
 // unchanged: look for a trim in the paragraph the clause belongs to first
@@ -595,7 +623,7 @@ func TestZeusBriefModelSplit(t *testing.T) {
 		// the tier is stated as the RESOLVED id, so this assertion follows
 		// core.ZeusModel instead of pinning a spelling that goes stale with it
 		if !strings.Contains(brief, "kraken spawned you on `"+core.ZeusModel+"`") ||
-			!strings.Contains(brief, "EVERY OTHER agent in this cell runs on Claude Opus 5") ||
+			!strings.Contains(brief, "Every other agent in this cell runs on Claude Opus 5") ||
 			!strings.Contains(brief, "`model: opus`") {
 			t.Errorf("%s brief missing the zeus-ZeusModel/crew-Opus split", j.Slug)
 		}
@@ -627,7 +655,7 @@ func TestZeusBriefModelSplit(t *testing.T) {
 	if !strings.Contains(codexPinned, "kraken spawned you on `gpt-5.6-sol`") {
 		t.Error("a codex job with model: set must have its own model stated in the brief")
 	}
-	if !strings.Contains(pinned, "EVERY OTHER agent in this cell runs on Claude Opus 5") {
+	if !strings.Contains(pinned, "Every other agent in this cell runs on Claude Opus 5") {
 		t.Error("the crew stays Opus regardless of zeus' own tier")
 	}
 }
@@ -725,7 +753,7 @@ func TestZeusBriefSolo(t *testing.T) {
 	// solo still gets the full cell-paths and row-reading contract: only the
 	// CREW paragraphs are gated on Solo
 	for _, want := range []string{
-		"Cell paths", CellArtifacts(j), "kraken questions get z", "EVERY resume",
+		"Cell paths", CellArtifacts(j), "kraken questions get z", "both change silently",
 	} {
 		if !strings.Contains(brief, want) {
 			t.Errorf("solo brief missing %q", want)
@@ -745,9 +773,9 @@ func TestZeusBriefDocGatingUnconditional(t *testing.T) {
 		brief := zeusBrief(j)
 		for _, want := range []string{
 			"Doc gating:", "/aim or /info", "doc, spec, or explanation",
-			"skipping the doc phase is the DEFAULT",
+			"skipping the doc phase is the default",
 			"the job spec is the contract; implement immediately",
-			"Phase 1 has TWO paths", "EXPLANATION path", "SPEC path",
+			"Phase 1 has two paths", "EXPLANATION path", "SPEC path",
 			".claude/skills/info/SKILL.md", ".claude/skills/aim/SKILL.md",
 			"Phase 2", ".claude/skills/do/SKILL.md",
 			// each skill's cell section, not the brief, owns the phase's
@@ -792,7 +820,7 @@ func TestZeusBriefSubagentHygiene(t *testing.T) {
 	// aim's and info's done-test rules — the PRINCIPLE and the both-gates
 	// hold stay resident, pinned here and in TestZeusBriefBlindTestAuthorship.)
 	for _, want := range []string{
-		"the moment its work is ACCEPTED, not the moment it reports done",
+		"the moment its work is accepted, not the moment it reports done",
 		"Once accepted, stop it immediately",
 	} {
 		if !strings.Contains(brief, want) {
@@ -823,17 +851,15 @@ func TestZeusBriefTeammatesNotSubagents(t *testing.T) {
 	for _, want := range []struct{ token, why string }{
 		// (a) the crew is named as teammates, not subagents
 		{"implementation slices to teammates you name hephaestus", "hephaestus is a teammate"},
-		// the authoring pair and the review-only third are pinned where each
-		// is actually claimed rather than in one merged phrase.
-		{"teammates you name athena-logic and athena-edge", "the test-authoring variants are named agents"},
-		{"a third teammate you name athena-style", "the review-only variant is a teammate too"},
+		// the one reviewer is a named teammate too
+		{"one teammate you name athena", "the reviewer is a named agent"},
 		// (b) the mechanism: a `name` on the Agent tool, and what it buys
 		{"A teammate is an Agent-tool call that passes a `name`", "the teammate mechanism"},
 		{"its own tmux pane", "why naming matters to kraken: a real pane"},
 		{"`k ls`/`k v`", "a teammate is visible to carl through kraken"},
 		{"SendMessage", "a named teammate is resumable for the fix round"},
 		// (c) the single carve-out for unnamed subagents
-		{"The ONE exception is read-only exploration", "the only sanctioned unnamed use"},
+		{"The one exception is read-only exploration", "the only sanctioned unnamed use"},
 		// "read-only" is scoped to the REPO, not the filesystem: an exploration
 		// subagent still writes its own report to a scratch path. The brief said
 		// "writing nothing" until a dream pass found the cost — several
@@ -861,80 +887,43 @@ func TestZeusBriefTeammatesNotSubagents(t *testing.T) {
 	}
 }
 
-// TestZeusBriefBlindTestAuthorship pins the separation between who implements a
-// slice and who decides what that slice was supposed to do.
-//
-// The anchors are kept to the shortest fragment that still identifies the rule
-// — a verdict name, a short distinctive phrase — rather than the sentences they
-// sit in. That is a deliberate limit rather than a preference: this file already
-// holds ~112 anchors, 39 of them five words or longer, and every one of those is
-// a build break waiting on a harmless reword. TestZeusBriefTeammatesNotSubagents
-// in this same change is the demonstration — its anchor had to be rewritten
-// because the sentence carrying it was restructured, while the claim it pins
-// (all three variants are teammates) never changed at all. Where a rule
-// only exists as a clause (the fix-brief citation rule below), the anchor takes
-// its distinctive noun phrase and leaves the rest of the sentence free to move.
-//
-// What each anchor protects is a distinct way the arrangement collapses back
-// into the old one —
-//
-//   - "never writes a test for the spec": the implementer writing the tests is
-//     the thing being removed; without this the rest is decoration.
-//   - the regression carve-out: hephaestus may still pin a defect it fixes, so
-//     the rule needs its boundary stated or it reads as "hephaestus never
-//     touches a test file" and a fixed bug ships unpinned.
-//   - the three verdict names: a failing blind test is ambiguous by
-//     construction, and a brief without the trichotomy leaves zeus to invent one
-//     — the tempting invention being "the test must be wrong, weaken it".
-//     (Deliberately in BOTH the brief and do/SKILL.md — the brief has to be
-//     able to classify a failure without re-reading a skill.)
-//   - "Arbitrate the join BEFORE any review": an author must finish while
-//     still blind — reviewing means reading the implementation.
-//
-// The choreography anchors this test used to hold (same-message dispatch, the
-// author-but-do-not-run barrier, the ONE-Agent-call review round, the silence
-// sub-rules, the fix-brief citation form) moved to do/SKILL.md on 2026-08-21:
-// TestSkillsOwnTheCellContract pins them there, and
-// TestZeusBriefDoesNotRestateSkills bans them from returning here.
+// TestZeusBriefBlindTestAuthorship pins Q1 of the simplify-harness job: blind
+// test authorship (a frozen contract, authors who never see the
+// implementation, a join and an arbitration) is no longer the default, it runs
+// only when a job spec asks for blind tests, and its procedure is
+// do/SKILL.md's. The brief says when it runs and where the procedure lives;
+// it no longer names the authors or the arbitration verdicts, which
+// TestZeusBriefDoesNotRestateSkills now bans from returning. The rule this
+// test used to pin (hephaestus never writes a spec test on every job) is the
+// one Q1 removed, so it is pinned absent: a brief that restored it would put
+// every job back on the three-agent split.
 func TestZeusBriefBlindTestAuthorship(t *testing.T) {
 	brief := zeusBrief(&Job{Slug: "blind"})
 	for _, want := range []struct{ token, why string }{
-		{"never writes a test for the spec", "the implementer does not author the requirement's tests"},
-		{"regression pin", "…but a defect it fixes may still be pinned"},
-		{"tests bugs, athena tests requirements", "the line between the two"},
-		{"no sight of the implementation", "the blindness is stated, not implied"},
-		{"code bug", "verdict 1"},
-		{"test bug", "verdict 2"},
-		{"contract defect", "verdict 3"},
-		{"BOTH gates have cleared its slice", "the implementer outlives both gates, not just the join"},
-		{"Arbitrate the join BEFORE any review", "an author must finish while still blind"},
+		{"runs only when the job spec asks for blind tests", "blind authorship is opt-in per job"},
+		{"By default you work alone and write your own tests", "the default is zeus alone, testing its own work"},
+		{"each writes its own slice's tests", "a delegated slice's implementer writes its tests"},
+		{"The procedure for all of it is `.claude/skills/do/SKILL.md`'s", "the procedure lives in the skill"},
 	} {
 		if !strings.Contains(brief, want.token) {
 			t.Errorf("brief missing %q (%s)", want.token, want.why)
 		}
 	}
-	// Solo has no crew at all, so every clause above is unactionable there and
-	// would be pure bulk in a brief already close to its ceiling.
-	// Checked here: every anchor above that names crew procedure. A clause moved
-	// out of the else arm into the shared prefix would otherwise leave this green
-	// while the solo brief carried procedure it cannot act on. Deliberately count-free:
-	// this comment has been wrong twice already, each time because an anchor was
-	// added and the number was not.
-	// The omitted are the bare verdict names: generic enough English that
-	// unrelated future prose could plausibly contain one, so asserting their
-	// ABSENCE would pin a coincidence rather than a rule.
-	solo := zeusBrief(&Job{Slug: "blind-solo", Solo: true})
-	for _, want := range []struct{ token, why string }{
-		{"never writes a test for the spec", "the implementer does not author the requirement's tests"},
-		{"regression pin", "…but a defect it fixes may still be pinned"},
-		{"tests bugs, athena tests requirements", "the line between the two"},
-		{"no sight of the implementation", "the blindness is stated, not implied"},
-		{"BOTH gates have cleared its slice", "the implementer outlives both gates, not just the join"},
-		{"Arbitrate the join BEFORE any review", "an author must finish while still blind"},
+	for _, gone := range []string{
+		"never writes a test for the spec",
+		"tests bugs, athena tests requirements",
+		"BOTH gates have cleared its slice",
 	} {
-		if strings.Contains(solo, want.token) {
-			t.Errorf("solo brief carries the blind-authorship contract (%q — %s) despite having no crew",
-				want.token, want.why)
+		if strings.Contains(brief, gone) {
+			t.Errorf("brief still carries %q, the always-on blind split Q1 retired", gone)
+		}
+	}
+	// Solo has no crew at all, so the delegation and review clauses are
+	// unactionable there.
+	solo := zeusBrief(&Job{Slug: "blind-solo", Solo: true})
+	for _, crew := range []string{"blind tests", "one teammate you name athena"} {
+		if strings.Contains(solo, crew) {
+			t.Errorf("solo brief carries crew procedure %q despite having no crew", crew)
 		}
 	}
 }
@@ -943,16 +932,18 @@ func TestZeusBriefBlindTestAuthorship(t *testing.T) {
 // Insisting on teammates for real work reads, on its own, like an instruction
 // to delegate everything — and a zeus that briefs a hephaestus for a two-file
 // edit spends more context writing the brief than the edit would have cost.
-// The brief must therefore gate delegation on work that genuinely splits, and
-// must keep the review pass ungated: reviews are independent by construction,
-// so they parallelize even when the edit was zeus' own.
+// The brief must therefore gate delegation on work that genuinely splits or
+// would crowd the lead's context, and must keep the one review ungated: it
+// runs on zeus' own edits as on a teammate's, at most two fix rounds.
 func TestZeusBriefDelegationIsEarned(t *testing.T) {
 	brief := zeusBrief(&Job{Slug: "earned"})
 	for _, want := range []struct{ token, why string }{
 		{"work that actually parallelizes", "delegation is gated on parallelism"},
 		{"just make the edit yourself", "small self-contained changes stay with zeus"},
 		{"parallelizable implementation slices", "hephaestus takes the splittable work"},
-		{"run them in parallel every time", "the review pass itself is never gated"},
+		{"crowd out your own context", "…or work too large for the lead's context"},
+		{"reviews the change once against the spec", "one review, once, against the spec"},
+		{"at most two fix rounds", "the review's fix rounds are capped"},
 		{"on your own edits exactly as on a teammate's", "review is not gated the same way"},
 	} {
 		if !strings.Contains(brief, want.token) {
@@ -978,11 +969,11 @@ func TestZeusBriefNoTerminalQuestions(t *testing.T) {
 	for _, j := range []*Job{{Slug: "q-plain"}, {Slug: "q-solo", Solo: true}} {
 		brief := zeusBrief(j)
 		for _, want := range []struct{ token, why string }{
-			{"must NOT ask Ada questions through an interactive terminal prompt", "the rule itself"},
+			{"must not ask Ada questions through an interactive terminal prompt", "the rule itself"},
 			{"they do not watch it", "why a prompt is invisible"},
 			{"just stalls the cell", "an unseen prompt is not merely useless, it blocks"},
 			{"pick the most defensible default", "what to do instead"},
-			{"FINAL message", "where an unresolved decision goes"},
+			{"final message", "where an unresolved decision goes"},
 			{"last resort", "AskUserQuestion is not a convenience"},
 			// the one exception (job 629): a mid-build product decision is a
 			// question round, owned by do/SKILL.md — the brief names the
@@ -1024,7 +1015,7 @@ func TestZeusBriefSelfDestructiveGuard(t *testing.T) {
 		{Slug: "g-solo", Solo: true},
 	} {
 		brief := zeusBrief(j)
-		for _, want := range []string{"OWN job's slug", "scratch job fixture", "decapitates"} {
+		for _, want := range []string{"own job's slug", "scratch job fixture", "decapitates"} {
 			if !strings.Contains(brief, want) {
 				t.Errorf("%s (solo=%v) brief missing %q", j.Slug, j.Solo, want)
 			}
@@ -1067,7 +1058,7 @@ func TestZeusBriefNamesDirect(t *testing.T) {
 	} {
 		brief := zeusBrief(j)
 		for _, want := range []string{
-			"`/direct`", ".claude/skills/direct/SKILL.md", "BY PATH FIRST",
+			"`/direct`", ".claude/skills/direct/SKILL.md", "by path first",
 			"before the phase skill it modifies",
 			"this brief's own crew and review paragraphs",
 		} {

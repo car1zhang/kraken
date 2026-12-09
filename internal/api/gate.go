@@ -418,6 +418,8 @@ var routePolicy = func() map[string]Tier {
 		"/api/pair/devices":  TierOwner,
 		"/api/editor/open":   TierOwner,
 		"/api/finder/reveal": TierOwner,
+		// raw SQL reads reach every row, pairing tables included
+		"/api/sql": TierOwner,
 
 		"/api/pair/revoke": TierPaired,
 		"/api/artifact/":   TierPaired,
