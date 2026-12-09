@@ -105,7 +105,7 @@ Diagrams follow /aim's mechanics exactly — read `.claude/skills/aim/SKILL.md` 
 the worktree root, your cwd in a cell, not this skill's base directory) for the full rules. The
 short form, with /info's overrides:
 
-- Each diagram is designed AND rendered by a TEAMMATE on **`model: opus`** (Claude Opus 5 — sonnet
+- Each diagram is designed AND rendered by a TEAMMATE on **`model: opus`** (sonnet
   misplaces elements), writing one complete `<svg>` fragment to the set's fragments dir
   (`<cellDir>/doc/fragments/<id>.svg` in a cell). You never read or write SVG bodies. A teammate is
   an Agent-tool call that passes a **`name`** — use `hermes-<diagram-id>` (unique set-wide, since
@@ -264,10 +264,7 @@ the cell's brief wins wherever it is more specific:
   store: run `kraken job list` (every active job, finished ones included until archived) for slugs
   sharing your slug's leading tokens or naming your system, then `kraken artifacts get <slug>` lists
   a hit's artifacts and `kraken artifacts get <slug> 00-overview.md` prints its overview — skim that
-  first. {{operator}} files related jobs minutes apart without cross-references,
-  and one cell re-derived from scratch a spec its sibling had preserved seventeen minutes
-  earlier — hundreds of thousands of output tokens of pure re-derivation that one lookup would
-  have prevented.
+  first. {{operator}} files related jobs minutes apart without cross-references.
 - **Never run `kraken questions` write verbs on an /info job** — no `add`, `set`, `update`, or
   `remove`. An /info job's questions list stays empty. (`kraken feedback get <slug>` still applies:
   {{operator}}'s per-artifact feedback arrives as rows, each entry you have not already handled gets acted on
