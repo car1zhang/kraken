@@ -23,8 +23,8 @@ import (
 // the nightly mind pass (schemaV37), 38 since the spawn links
 // (jobSpawnsTable).
 func TestContractFleetSchemaV34(t *testing.T) {
-	if schemaVersion != 43 {
-		t.Errorf("schemaVersion = %d, want 43", schemaVersion)
+	if schemaVersion != 44 {
+		t.Errorf("schemaVersion = %d, want 44", schemaVersion)
 	}
 	step, ok := migrations[34]
 	if !ok {
@@ -40,8 +40,8 @@ func TestContractFleetSchemaV34(t *testing.T) {
 	if err := s.db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 43 {
-		t.Errorf("fresh store user_version = %d, want 43", version)
+	if version != 44 {
+		t.Errorf("fresh store user_version = %d, want 44", version)
 	}
 	// the hook is idempotent over a jobs table that already has the column
 	tx, err := s.db.Begin()
@@ -135,8 +135,8 @@ func TestContractFleetV33MigratesInPlaceToReadonly(t *testing.T) {
 	if err := s.db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 43 {
-		t.Fatalf("migrated user_version = %d, want 43", version)
+	if version != 44 {
+		t.Fatalf("migrated user_version = %d, want 44", version)
 	}
 	j, err := s.GetJobBySlug("legacy-v33")
 	if err != nil {

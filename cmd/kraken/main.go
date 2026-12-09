@@ -84,6 +84,10 @@ func main() {
 		cmdFeedback(rest)
 	case "watchlist":
 		cmdWatchlist(rest)
+	case "sql":
+		cmdSQL(rest)
+	case "problem":
+		cmdProblem(rest)
 	case "load":
 		cmdLoad(rest)
 	case "stack":
@@ -326,6 +330,24 @@ Commands:
                       list while staying readable by id (nothing is deleted).
                       verdict/comment are yours, set from the board — sending
                       either here is a 400, not a silent drop.
+  k sql "<query>" [--limit N] [--json]
+                      runs one read-only SQL statement against kraken.db
+                      through kraken serve and prints the rows tab-separated
+                      under a header line (NULL for a null value), or as
+                      JSON with --json. Anything that would change the
+                      database is refused, and so is a second statement.
+                      --limit defaults to 200 rows and stops at 1000; a cut
+                      result ends with a "(truncated at N rows)" line.
+  k problem "<text>" [--slug <slug>]
+  k problem list [--since 24h|7d] [--slug <slug>]
+                      reports a problem you hit with kraken itself (a verb
+                      that failed, a rule that got in the way) so the nightly
+                      dream pass can read it. The slug defaults to
+                      $KRAKEN_JOB_SLUG and your session id is sent with it.
+                      list prints the reports of the last 24h (or --since,
+                      a duration such as 36h or 7d) as JSON, oldest first,
+                      for the current job ($KRAKEN_JOB_SLUG) unless --slug
+                      names another; --slug "" lists every job's.
   k slack inbox|status|ack ...
                       iris-side verbs for the Slack intake inbox, proxied the
                       same way as 'k questions'. inbox prints every unacked

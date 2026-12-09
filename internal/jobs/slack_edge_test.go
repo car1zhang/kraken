@@ -350,7 +350,7 @@ func TestEdgeFindIrisPrefersTheNamedPeer(t *testing.T) {
 // --- constants and paths ---------------------------------------------------
 
 // TestEdgeIrisNamesAndDir pins the three identity constants and the
-// home-relative path rule (CLAUDE.md: every path derives from util.Home()).
+// home-relative path rule (.claude/rules/kraken/filesystem.md: every path derives from util.Home()).
 func TestEdgeIrisNamesAndDir(t *testing.T) {
 	if IrisSessionName != "iris" {
 		t.Errorf("IrisSessionName = %q, want \"iris\"", IrisSessionName)

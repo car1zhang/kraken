@@ -1,0 +1,15 @@
+---
+paths:
+  - "internal/store/problems*.go"
+  - "internal/store/readonly*.go"
+  - "internal/api/problem*.go"
+  - "internal/api/sql*.go"
+  - "cmd/kraken/cmd_problem*.go"
+  - "cmd/kraken/cmd_sql*.go"
+---
+
+# Agent verbs: problem reports and read-only SQL
+
+**Problems** (schema v44, `internal/store/problems.go`, `internal/api/problem.go`, `cmd/kraken/cmd_problem.go`) are reports an agent files about kraken itself while it works: a verb that failed, a rule that got in the way, a tool whose output was wrong. `kraken problem "<text>"` posts `{slug, session_id, text}` to `POST /api/problem`. The slug is `--slug`, else `KRAKEN_JOB_SLUG`. The session comes from the same caller lookup `kraken mm flag` uses (`KRAKEN_THREAD_SESSION`, else `core.CallerSessionID`) and is best effort. The route stores one `problems` row: `job_id` is the active job the slug names, or 0. The text is trimmed and must be 1 to 4000 runes (`store.ErrProblemText`, a 400); `slug` and `session_id` are capped at 256 bytes each (a 400). The POST is mirror-gated inline and the route sits at the default paired tier. `kraken problem list [--since 24h|7d] [--slug <slug>]` reads `GET /api/problem?since=<ms>&slug=` back as JSON, oldest first. The slug defaults to `KRAKEN_JOB_SLUG` here too, so a reader that wants every job's reports, such as the dream pass, passes `--slug ""`. The table has no FK to `jobs`, so reports outlive archive and hard delete, and nothing writes a `jobs` row. There is no board surface and no notification; the nightly dream pass is the reader.
+
+**Read-only SQL** (`internal/store/readonly.go`, `internal/api/sql.go`, `cmd/kraken/cmd_sql.go`): `kraken sql "<query>" [--limit N] [--json]` proxies to `POST /api/sql` (owner tier, not mirror-gated) and runs one statement through `store.ReadOnlyQuery`, printing tab-separated rows under a header (or the `QueryResult` JSON). The read-only rule is held by the connection, never by the query text: the store's single pooled connection is taken exclusively and runs the statement with `PRAGMA query_only` on, inside a `BEGIN DEFERRED` that is always rolled back (which also makes SQLite refuse `VACUUM` and `ATTACH`), under an authorizer that allows only reads, functions and a whitelist of introspection pragmas. The connection is never returned to the pool: after every read it is discarded through `driver.ErrBadConn`, which closes it, rolls the transaction back and frees the authorizer handle (go-sqlite3 frees one only when its connection closes), and the next store user opens a fresh connection that gets every pragma from the open string. That costs one reconnect per query, a few milliseconds. `splitStatement` only finds where the first statement ends so a second one can be refused with `ErrReadOnlyQuery`. Limits: 200 rows by default, at most `ReadOnlyMaxRows` (1000), `truncated` set exactly when more rows existed, and a 10s server-side bound because the one connection blocks every other store user while a query runs. The existing `get` verbs stay; this verb is for reads no verb reaches.

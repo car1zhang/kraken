@@ -205,7 +205,7 @@ func TestMergeHookSettingsInstallsBashLint(t *testing.T) {
 // answers inline, and the two must not drift. Nothing else enforces that —
 // quotedMask is reached only through lintBashCommand, where a divergence
 // surfaces as a mysteriously missed block rather than as a failure naming
-// the cause. CLAUDE.md records the expensive version of this exact shape:
+// the cause. .claude/rules/kraken/token-spend.md records the expensive version of this exact shape:
 // the per-job token rule was written out twice, once per reader, "so the two
 // agreed with each other and both disagreed with the transcripts". A mirror
 // test is also what makes collapsing the two into one implementation a safe

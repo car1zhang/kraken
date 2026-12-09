@@ -153,7 +153,7 @@ func TestJobLoadWriteLeavesRevAndModTime(t *testing.T) {
 // TestArchivedWebJobWithholdsLoad pins the board's archived-card decision.
 // Without it, adding `Load: webJobLoadFrom(a.Load)` to archivedWebJob —
 // undoing a decision documented in thirteen lines there and a sentence in
-// CLAUDE.md — is a silent, green one-line edit.
+// .claude/rules/kraken/load-estimate.md — is a silent, green one-line edit.
 //
 // It asserts BOTH halves of that decision on the same row, so the test cannot
 // pass merely because the fixture had no estimate to serve: the row's stored

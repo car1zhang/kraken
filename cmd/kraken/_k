@@ -21,6 +21,8 @@ _k() {
         'stack:cell-side verb — register the manual-test URLs a cell spun up, via kraken serve'
         'periodic:jobs kraken creates and starts on a schedule (add/list/run/pause/resume/autodone/rm), via kraken serve'
         'mm:the mental model — carl'"'"'s mark/drop/note, the drill-down reads, mind runs and read marks, contradiction flags'
+        'sql:run one read-only SQL statement against kraken.db, via kraken serve'
+        'problem:report a problem with kraken itself, or list the reports, via kraken serve'
         'slack:iris-side verb — read/ack the Slack intake inbox via kraken serve'
         'job:iris-side verb — list/read jobs and write a draft via kraken serve'
         'board:agent-side verb — read the job board (whole, or one job) via kraken serve'
@@ -162,6 +164,30 @@ _k() {
                     'declined:looked at and dropped'
                 )
                 _describe -t states 'state' states
+            fi
+            ;;
+        sql)
+            local -a sqlflags
+            sqlflags=(
+                '--limit:most rows to print (default 200, at most 1000)'
+                '--json:print the result as JSON'
+            )
+            _describe -t flags 'flag' sqlflags
+            ;;
+        problem)
+            if (( CURRENT == 3 )); then
+                local -a ops
+                ops=(
+                    'list:print the reports of a window as JSON, oldest first'
+                )
+                _describe -t ops 'op' ops
+            else
+                local -a pflags
+                pflags=(
+                    '--slug:the job the report is about (default: $KRAKEN_JOB_SLUG)'
+                    '--since:list window, a duration such as 24h or 7d (default 24h)'
+                )
+                _describe -t flags 'flag' pflags
             fi
             ;;
         load)
