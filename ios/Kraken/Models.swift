@@ -1587,7 +1587,7 @@ struct DreamReportsResponse: Decodable {
 struct WebWatchItem: Decodable, Identifiable {
     let id: Int64
     let observation: String
-    /// feedback|correction|repetition|waste|prompting.
+    /// feedback|correction|repetition|waste|prompting|removal-trial.
     let watchClass: String
     /// watching|shipped|declined.
     let state: String

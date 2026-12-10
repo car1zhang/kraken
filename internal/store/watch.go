@@ -64,7 +64,7 @@ type WatchItem struct {
 	ID                             int64
 	Observation                    string
 	Src, Dst, Predicate            string
-	Class                          string // feedback|correction|repetition|waste|prompting
+	Class                          string // feedback|correction|repetition|waste|prompting|removal-trial
 	State                          string // watching|shipped|declined
 	Sightings, FirstSeen, LastSeen int64  // unix millis for the two stamps
 	Evidence                       string // free text, newest first, local-only — never committed

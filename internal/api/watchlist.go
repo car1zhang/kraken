@@ -60,7 +60,10 @@ import (
 // the class and state columns. Validated here rather than left to SQL (the
 // column is a plain TEXT with no CHECK), so a typo'd class from an LLM caller
 // is a loud 400 instead of a row that silently never matches a filter.
-var watchClasses = []string{"feedback", "correction", "repetition", "waste", "prompting"}
+// "removal-trial" is the class the dream skill files a rule nominated for
+// deletion under (.claude/skills/dream/SKILL.md, "Stamps, removal trials and
+// size"); a class the skill names and this list lacks is refused on every add.
+var watchClasses = []string{"feedback", "correction", "repetition", "waste", "prompting", "removal-trial"}
 
 var watchStates = []string{"watching", "shipped", "declined"}
 
