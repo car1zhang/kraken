@@ -464,6 +464,8 @@ func TestSkillsOwnTheCellContract(t *testing.T) {
 		{"handoff", []string{
 			"Inside A Kraken Cell", "<cellDir>/artifacts/",
 			"80-handoff.md", "80-handoff-<your agent name>.md",
+			// cell mode writes one doc per filed cell, never the shared one
+			"80-handoff-cell-<slug>.md",
 			// the two queued commands, typed through kraken's own send verb
 			// so the question-prompt and nested-agent guards apply
 			"kraken s .", "/compact", "/handoff resume",
