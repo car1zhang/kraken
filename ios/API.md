@@ -658,7 +658,7 @@ property is `watchClass` behind an explicit CodingKey.
 |---|---|---|---|
 | `id` | number | always | the watch row's id |
 | `observation` | string | always | what the pass noticed, whitespace-collapsed to one line |
-| `class` | string | always | `feedback`\|`correction`\|`repetition`\|`waste`\|`prompting` |
+| `class` | string | always | `feedback`\|`correction`\|`repetition`\|`waste`\|`prompting`\|`removal-trial` |
 | `state` | string | always | `watching`\|`shipped`\|`declined` |
 | `sightings` | number | always | a repeat folds into the existing item and increments this, rather than adding a second one |
 | `first_seen` | number | always | unix millis |
