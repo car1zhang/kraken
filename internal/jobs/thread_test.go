@@ -1079,6 +1079,93 @@ func TestCellZeusIgnoresThreads(t *testing.T) {
 	})
 }
 
+// TestStampSessionKeepsZeusOverANestedClaude covers a zeus that started a
+// claude of its own under its pane: discovery lists a pane's agents deepest
+// first, so that child is depth 0 and zeus depth 1, and the positional
+// election picks the child. Its session id must never become the job's
+// resume target.
+func TestStampSessionKeepsZeusOverANestedClaude(t *testing.T) {
+	st := useTestStore(t)
+	newJob := func(slug, session string) *Job {
+		sr := mustCreateJob(t, st, store.Job{Slug: slug, Repo: "kraken", State: "working"})
+		return &Job{ID: sr.ID, Slug: sr.Slug, Session: session}
+	}
+	stamped := func(j *Job) string {
+		t.Helper()
+		got := LoadJobBySlug(j.Slug)
+		if got == nil {
+			t.Fatalf("job %s not found", j.Slug)
+		}
+		return got.Session
+	}
+
+	t.Run("a stamped id is not replaced by the nested child's", func(t *testing.T) {
+		j := newJob("nested-keep", "zeus-sess")
+		sess := CellSession(j)
+		child := &core.Peer{TmuxSession: sess, Agent: "claude", Depth: 0, Pane: "%1", SessionID: "child-sess"}
+		zeus := &core.Peer{TmuxSession: sess, Agent: "claude", Depth: 1, Pane: "%1",
+			Name: ZeusName(j), SessionID: "zeus-sess"}
+		if err := stampSession(j, []*core.Peer{child, zeus}); err != nil {
+			t.Fatal(err)
+		}
+		if got := stamped(j); got == "child-sess" {
+			t.Errorf("session = %q: the nested claude's id replaced zeus'", got)
+		}
+	})
+	t.Run("an unstamped job takes zeus' id, not the child's", func(t *testing.T) {
+		j := newJob("nested-first", "")
+		sess := CellSession(j)
+		child := &core.Peer{TmuxSession: sess, Agent: "claude", Depth: 0, Pane: "%1", SessionID: "child-sess"}
+		zeus := &core.Peer{TmuxSession: sess, Agent: "claude", Depth: 1, Pane: "%1",
+			Name: ZeusName(j), SessionID: "zeus-sess"}
+		if err := stampSession(j, []*core.Peer{child, zeus}); err != nil {
+			t.Fatal(err)
+		}
+		if got := stamped(j); got != "zeus-sess" {
+			t.Errorf("session = %q, want zeus-sess", got)
+		}
+	})
+	t.Run("a nested zeus with a guessed id stamps nothing", func(t *testing.T) {
+		j := newJob("nested-guessed", "")
+		sess := CellSession(j)
+		child := &core.Peer{TmuxSession: sess, Agent: "claude", Depth: 0, Pane: "%1", SessionID: "child-sess"}
+		zeus := &core.Peer{TmuxSession: sess, Agent: "claude", Depth: 1, Pane: "%1",
+			Name: ZeusName(j), SessionID: "zeus-sess", SessionIDGuessed: true}
+		if err := stampSession(j, []*core.Peer{child, zeus}); err != nil {
+			t.Fatal(err)
+		}
+		if got := stamped(j); got != "" {
+			t.Errorf("session = %q, want nothing stamped", got)
+		}
+	})
+	t.Run("a renamed cell's zeus still answers to its old name", func(t *testing.T) {
+		j := newJob("nested-renamed", "")
+		old := &Job{ID: j.ID, Slug: "nested-before"}
+		j.FormerSlugs = []string{old.Slug}
+		oldSess := CellSession(old)
+		child := &core.Peer{TmuxSession: oldSess, Agent: "claude", Depth: 0, Pane: "%1", SessionID: "child-sess"}
+		zeus := &core.Peer{TmuxSession: oldSess, Agent: "claude", Depth: 1, Pane: "%1",
+			Name: ZeusName(old), SessionID: "zeus-sess"}
+		if err := stampSession(j, []*core.Peer{child, zeus}); err != nil {
+			t.Fatal(err)
+		}
+		if got := stamped(j); got != "zeus-sess" {
+			t.Errorf("session = %q, want zeus-sess", got)
+		}
+	})
+	t.Run("an unnamed zeus alone is still stamped positionally", func(t *testing.T) {
+		j := newJob("nested-none", "")
+		sess := CellSession(j)
+		zeus := &core.Peer{TmuxSession: sess, Agent: "claude", Depth: 0, Pane: "%1", SessionID: "zeus-sess"}
+		if err := stampSession(j, []*core.Peer{zeus}); err != nil {
+			t.Fatal(err)
+		}
+		if got := stamped(j); got != "zeus-sess" {
+			t.Errorf("session = %q, want zeus-sess", got)
+		}
+	})
+}
+
 // --- the thread brief ---
 
 // TestThreadBriefStatesTheContract pins the load-bearing sentences. A fork
