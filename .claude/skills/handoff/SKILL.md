@@ -15,8 +15,10 @@ A compaction keeps a summary; a handoff keeps a document. `/handoff` writes the 
 |---|---|---|
 | empty | self | you, compacted |
 | `resume` | resume | you, just compacted — read the doc and go on |
-| anything else | spawn | the agents {{operator}} described; you keep your context and wait on them |
-| names a NEW kraken cell or job (`to a new cell`, `new kraken cell`, `as its own job`) | cell | a cell you FILE yourself with `kraken job draft` + `kraken cell submit`; you keep your context and go on |
+| hands work that ships on its own to other agents: one agent per fix, per item or per PR (`to other agents for each of the p0 fixes`), or names a new kraken cell or job (`to a new cell`, `as its own job`) | cell | one kraken cell per item, each FILED by you with `kraken job draft` + `kraken cell submit`; you keep your context and go on |
+| names teammates or subagents, or hands out pieces of the change this cell is building, which land on this cell's branch and PR | spawn | the teammates {{operator}} described; you keep your context and wait on them |
+
+When the arguments say only "agents" and either reading fits, take cell mode: a kraken cell has its own worktree, branch, PR and board card, and a teammate has none of them. Work that needs its own worktree or its own PR is never a teammate's.
 
 Who typed it does not change the procedure: kraken's daemon types a bare `/handoff` into zeus' pane when the cell's statusline reports the context at or above 75%, and that runs self mode exactly as {{operator}}'s would.
 
@@ -51,7 +53,7 @@ Read {{operator}}'s `$ARGUMENTS` as the plan: how many agents, their names if gi
 
 ## 2c. Cell mode: file the new cell yourself and keep going
 
-{{operator}}'s `$ARGUMENTS` say the remaining work goes to a NEW kraken cell or job ("hand the X fix to a new kraken cell", "spin this off as its own job"). Do not wait for {{operator}} to file it — a cell that stops at "the operator files the new cell" has measured as a stall (job 570, 2026-10-13: the lead wrote the slice, set a load estimate and went idle; the operator's next message was "do the handoff and amend the skill so that you remember to do so next time"). The procedure:
+{{operator}}'s `$ARGUMENTS` say the remaining work goes to a NEW kraken cell or job ("hand the X fix to a new kraken cell", "spin this off as its own job"), or to other agents for work that ships on its own ("to other agents for each of the p0 fixes"). Several items mean several cells: one `## Agent: new cell <slug>` section, one draft and one submit per item, with steps 1 to 3 run for each. Never build the worktrees yourself and spawn teammates into them; kraken makes a cell's worktree when the cell starts. Submit at most five cells at a time, since each one starts a full crew on {{operator}}'s machine: leave the rest as drafts, name them in the doc's **In flight** and in your final message, and submit the next one as each running cell stops. Do not wait for {{operator}} to file it — a cell that stops at "the operator files the new cell" has measured as a stall (job 570, 2026-10-13: the lead wrote the slice, set a load estimate and went idle; the operator's next message was "do the handoff and amend the skill so that you remember to do so next time"). The procedure:
 
 1. Write the doc with its `## Agent: new cell <slug>` section (section 1, item 11). Pick the slug yourself: `<system>-<slice>`, lowercase kebab, unique among `kraken job list`'s active slugs.
 2. Write the job text to a scratch file with the `Write` tool (the heredoc hazard in section 1 applies to it too) — frontmatter then spec — and file it with `kraken job draft <slug> < <file>` (the full `kraken` binary, its own command). The frontmatter is exactly `job: <slug>`, `repo: <repo>`, `solo: false` between `---` lines (the route refuses `state:` and the retired keys). When {{operator}}'s handoff names a model tier for the new cell, add `model: <exact model id>`, the id spelled the way your own brief's "kraken spawned you on" line spells one (`claude-opus-5-5`, never a bare alias): the key is parsed, so a tier left out of the frontmatter silently becomes kraken's default. The spec is the `## Agent: new cell` section rewritten as a job spec: the slice in one paragraph, a "read first" paragraph naming the handoff artifacts — the cell's `artifacts/` dir by ABSOLUTE path AND this job's slug, since the new cell may start after this one is gone and then reads them back from the store with `kraken artifacts get <slug> [name]` (names, or one artifact's bytes; they survive teardown) — the measured facts the fix must change, constraints, and the acceptance test. Never a secret's value; a credential is named by where it lives.
@@ -68,7 +70,7 @@ Before the turn ends, say exactly one of:
 
 - self mode: `handoff written: <set root>/80-handoff.md; compacting`
 - spawn mode: `handoff written: <set root>/80-handoff.md (+N agents spawned); waiting on them`
-- cell mode: `handoff written: <set root>/80-handoff.md (+1 cell filed: <slug>); continuing` — or `(+1 cell drafted, submit refused: <slug>)` when the ladder said no
+- cell mode: `handoff written: <set root>/80-handoff.md (+1 cell filed: <slug>); continuing` — or `(+1 cell drafted, submit refused: <slug>)` when the ladder said no; with several cells, `(+N cells filed: <slugs>; M drafted, waiting for a slot)`
 
 It is the board's detail line until your next turn speaks.
 
