@@ -2300,10 +2300,40 @@ func CellZeus(j *Job, all []*core.Peer) *core.Peer {
 // Returns nil when there's nothing new to write.
 func stampSession(j *Job, all []*core.Peer) error {
 	zeus := CellZeus(j, all)
+	// A claude zeus started itself (an Agent SDK child of a server under test,
+	// a `claude -p` from a Bash call) sits at depth 0 of zeus' pane, since
+	// depth is the deepest-first position, and zeus moves to depth 1. CellZeus
+	// then elects the child positionally. Its session is real, not guessed, so
+	// without this check it would replace the job's resume id, and a later
+	// reactivate would resume the child's conversation. When the elected peer
+	// carries none of zeus' names and a nested peer in the cell does, the named
+	// one is the only candidate, and its id passes the same guards below.
+	if zeus != nil && !isZeusName(j, zeus.Name) {
+		if named := nestedNamedZeus(j, all); named != nil {
+			zeus = named
+		}
+	}
 	if zeus == nil || zeus.SessionID == "" || zeus.SessionIDGuessed || zeus.SessionID == j.Session {
 		return nil
 	}
 	return WriteJobFields(j, "session", zeus.SessionID)
+}
+
+// nestedNamedZeus returns the peer in the job's cell that carries one of zeus'
+// names (the current one or a former slug's, since a rename respawns nothing)
+// below depth 0, or nil. It is stampSession's own lookup and deliberately not
+// part of CellZeus, whose other callers type into the pane's foreground agent.
+func nestedNamedZeus(j *Job, all []*core.Peer) *core.Peer {
+	inCell := map[string]bool{}
+	for _, s := range cellSessionCandidates(j) {
+		inCell[s] = true
+	}
+	for _, p := range all {
+		if inCell[p.TmuxSession] && p.Depth > 0 && isZeusName(j, p.Name) {
+			return p
+		}
+	}
+	return nil
 }
 
 // stampSessionBeforeTeardown is the best-effort teardown-path variant of
