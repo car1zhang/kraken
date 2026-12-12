@@ -3,8 +3,12 @@ package api
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"regexp"
 	"testing"
 	"time"
 
@@ -384,6 +388,36 @@ func TestWatchItemAddFolds(t *testing.T) {
 	}
 	if got.SuggestedFix != "cache the contract" {
 		t.Fatalf("suggested_fix = %q, want the fold to have applied it", got.SuggestedFix)
+	}
+}
+
+// TestWatchClassesCoverTheDreamSkill pins the class list against its one
+// caller's instructions: every class the dream skill tells a pass to file a
+// watch row under ("class `x`") is one the add route accepts. The skill and
+// the list are edited by different changes, and a class only the skill knows
+// is a 400 on every add that follows it.
+func TestWatchClassesCoverTheDreamSkill(t *testing.T) {
+	skill, err := os.ReadFile(filepath.Join("..", "..", ".claude", "skills", "dream", "SKILL.md"))
+	if err != nil {
+		t.Fatalf("read dream skill: %v", err)
+	}
+	named := regexp.MustCompile("class\\s+`([a-z-]+)`").FindAllStringSubmatch(string(skill), -1)
+	if len(named) == 0 {
+		t.Fatal("the dream skill names no watch class; the pattern no longer matches its wording")
+	}
+	useTestStore(t)
+	for i, m := range named {
+		class := m[1]
+		if !oneOf(class, watchClasses) {
+			t.Errorf("dream skill files rows under class %q, which watchClasses refuses", class)
+			continue
+		}
+		rec := postWatchItem(t, map[string]any{"op": "add", "item": map[string]any{
+			"observation": fmt.Sprintf("observation %d under %s", i, class), "class": class,
+		}})
+		if rec.Code != http.StatusOK {
+			t.Errorf("add with class %q: status %d, body %s", class, rec.Code, rec.Body.String())
+		}
 	}
 }
 

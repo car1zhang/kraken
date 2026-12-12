@@ -1243,6 +1243,7 @@ export type WatchClass =
   | "repetition"
   | "waste"
   | "prompting"
+  | "removal-trial"
   | string;
 
 /** api.watchStates. */
