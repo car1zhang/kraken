@@ -2,7 +2,10 @@ package jobs
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"sync"
+	"syscall"
 
 	"kraken/internal/core"
 )
@@ -83,13 +86,14 @@ func submitLock(id int64) *sync.Mutex {
 //
 // Only then does it resolve the repo, then check that the branch prefix
 // (KRAKEN_BRANCH_PREFIX) makes a valid git branch name (branchPrefixErr),
+// then that the volume the cells live on has room for one more (diskPreflight),
 // then — for a codex job — the codex launcher (codexPreflight), and only
-// then does it start. All three checks are deliberately inside the refusal
+// then does it start. All four checks are deliberately inside the refusal
 // sequence rather than folded into StartCell: a bad `repo:` is a job-file
-// mistake with a fixable message, and a bad branch prefix or a missing or
-// stale codex is a machine mistake with one, and discovering any of them
-// before any worktree/tmux/rotation work happens is what makes it a clean
-// refusal rather than a half-built cell.
+// mistake with a fixable message, and a bad branch prefix, a full disk or a
+// missing or stale codex is a machine mistake with one, and discovering any
+// of them before any worktree/tmux/rotation work happens is what makes it a
+// clean refusal rather than a half-built cell.
 func SubmitJob(j *Job) error {
 	mu := submitLock(j.ID)
 	mu.Lock()
@@ -113,10 +117,59 @@ func SubmitJob(j *Job) error {
 	if err := branchPrefixErr(); err != nil {
 		return fmt.Errorf("job %s: %v", j.Slug, err)
 	}
+	if err := diskPreflight(); err != nil {
+		return fmt.Errorf("job %s: %v", j.Slug, err)
+	}
 	if err := codexPreflight(j); err != nil {
 		return fmt.Errorf("job %s: %v", j.Slug, err)
 	}
 	return submitStartCell(j, repo)
+}
+
+// cellMinFreeBytes is the free space a submit needs on the volume holding the
+// cells before it may start one more. A cell is a full worktree plus whatever
+// its crew installs and builds in it, and a volume that fills takes every
+// running cell down at once: the agent's shell cannot open its output file,
+// test runs die at setup, and a turn's last records are never written, so a
+// cell stops with no closing message. Refusing the start is the one point
+// where that is still a sentence on a draft instead of a board of dead cells.
+const cellMinFreeBytes uint64 = 5 << 30
+
+// cellFreeBytes reports the bytes an unprivileged process may still write on
+// the volume holding dir. A package var so a test can stand in for the volume.
+var cellFreeBytes = func(dir string) (uint64, error) {
+	var st syscall.Statfs_t
+	if err := syscall.Statfs(dir, &st); err != nil {
+		return 0, err
+	}
+	return uint64(st.Bavail) * uint64(st.Bsize), nil
+}
+
+// diskPreflight refuses a submit when the volume holding the cells has less
+// than cellMinFreeBytes free. It asks about the nearest existing ancestor of
+// the cells root, since a fresh install has not created that directory yet.
+// A probe that cannot answer never refuses: the check exists to stop a start
+// on a volume known to be full, and an unreadable volume is not that.
+func diskPreflight() error {
+	dir := cellsRoot()
+	for {
+		if _, err := os.Stat(dir); err == nil {
+			break
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return nil
+		}
+		dir = parent
+	}
+	free, err := cellFreeBytes(dir)
+	if err != nil {
+		return nil
+	}
+	if free < cellMinFreeBytes {
+		return fmt.Errorf("only %.1f GB free on the volume holding %s, and a new cell needs %d GB — free some space, then submit again", float64(free)/(1<<30), cellsRoot(), cellMinFreeBytes>>30)
+	}
+	return nil
 }
 
 // codexPreflight is the ladder's last rung, for codex jobs only: the launcher
