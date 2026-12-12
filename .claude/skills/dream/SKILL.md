@@ -182,9 +182,10 @@ window — `AgentName` (the head agentName: a teammate's `athena-…`/`hephaestu
 `zeus-…`), `Delegated` (the token splitter's lead-vs-delegated file classification), and
 `FileFirstTS`/`FileLastTS`, the file's whole dated span beside the windowed `FirstTS`/`LastTS` —
 read them BEFORE calling a row anomalous: a wide FileFirstTS-to-FirstTS gap means the row is an
-old session's TAIL, not a newborn (three ~23-minute reviewers whose last dozen records crossed a
-floor once digested as three anomalous midnight sessions, and the false premise went into a scout
-brief). `kraken mine reduce --since <ts> <path>` then emits the **reduced view** of one session
+old session's TAIL, not a newborn, and `LastTS` is the last DATED record rather than the last
+work: an idle compaction, an archive line or a reactivation stamp lands minutes to hours after
+the closing message, so FirstTS-to-LastTS is never a work span — brief it as a question about
+what the tail record is (measured 2026-12-11, claude-fable-5-2). `kraken mine reduce --since <ts> <path>` then emits the **reduced view** of one session
 — user prose, tool calls and assistant text, with thinking, tool results and attachments dropped,
 which is about an eighth of the bytes. The operator's MID-TURN messages — typed while a turn was running,
 the course corrections that matter most to the prompting-feedback output — are stored as queue
