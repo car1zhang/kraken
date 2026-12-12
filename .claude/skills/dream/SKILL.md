@@ -275,8 +275,7 @@ files, not the report; the one-shot rule binds the report alone. And the shell-d
 `.claude/skills/do/SKILL.md` step 4 binds YOU from your own first command, then goes into every
 scout brief — framed only as brief material, it was broken by the pass's own lead (a bare `===`
 echo aborting its second analysis command) minutes before the lead wrote it into five briefs, and
-by the next night's lead again; scouts hit the same aborts on their first command. Spawn them in
-waves rather than all at once; a few at a time, with the remainder running as slots free. Every
+by the next night's lead again; scouts hit the same aborts on their first command. Every
 transcript gets read; the pass simply takes as long as it takes. **A scout dead on a TRANSPORT
 error is resumed, not replaced**: a connection-closed or ENOTFOUND death leaves the subagent
 resumable, and `SendMessage` to its agent id (from the Agent call's spawn result, or `ListAgents`)
