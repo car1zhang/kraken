@@ -40,6 +40,8 @@ func TestFableFallbackDecide(t *testing.T) {
 		{"banner, headroom", open(fableBanner), fable, healthy, fallbackRecord{}, fallbackSwitch},
 		{"versioned banner", open("You've reached your Fable 5 limit. Run /usage-credits"), fable, healthy, fallbackRecord{}, fallbackSwitch},
 		{"banner, no snapshot row", open(fableBanner), fable, nil, fallbackRecord{}, fallbackSwitch},
+		{"hit-wording banner, no snapshot row", open("zeus hit a usage limit: You've hit your Fable limit · resets Jan 3 at 9am (America/Chicago). /model to switch models."), fable, nil, fallbackRecord{}, fallbackSwitch},
+		{"hit-wording banner, snapshot lags", open("You've hit your Fable 5.2 limit · resets Jan 3 at 9am (America/Chicago). /model to switch models."), fable, acct(0, 61, 82), fallbackRecord{}, fallbackSwitch},
 		{"generic 429, snapshot says fable spent", open(generic429), fable, acct(0, 61, 100), fallbackRecord{}, fallbackSwitch},
 		{"generic 429, fable not spent", open(generic429), fable, acct(0, 61, 82), fallbackRecord{}, fallbackNo},
 		{"generic 429, no snapshot row", open(generic429), fable, nil, fallbackRecord{}, fallbackNo},
