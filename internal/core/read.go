@@ -420,7 +420,10 @@ var nonTransientAPIErrors = []string{"credit balance", "prompt is too long", "in
 // per-model-tier banner ("You've reached your <model> limit. Run
 // /usage-credits to continue or switch models with /model."), matched on its
 // remedy token because the model name in it varies with the lead's tier, and
-// the flat "Usage credits are required for this model.".
+// the flat "Usage credits are required for this model.". The per-model-tier
+// banner also renders in the subscription-window shape ("You've hit your
+// <model> limit · resets … /model to switch models."), matched on its remedy
+// token for the same reason.
 //
 // A bare "rate limit" is deliberately NOT here, though it looks like the
 // most obvious member: it also matches an organisation burst 429, which is
@@ -428,7 +431,7 @@ var nonTransientAPIErrors = []string{"credit balance", "prompt is too long", "in
 // Listing it would classify that as an exhausted account, take the retry
 // away, and swap the machine's login to fix something that was about to fix
 // itself.
-var usageLimitMarkers = []string{"usage limit", "hit your session limit", "hit your weekly limit", "hit your opus limit", "/usage-credits", "usage credits are required"}
+var usageLimitMarkers = []string{"usage limit", "hit your session limit", "hit your weekly limit", "hit your opus limit", "/usage-credits", "usage credits are required", "/model to switch models"}
 
 // LastStall reads the final message entry of a transcript JSONL file and
 // classifies it. It reads only a fixed 256 KiB tail window (huge

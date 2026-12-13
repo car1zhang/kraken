@@ -59,6 +59,7 @@ func TestContractStallUsageLimitPhrases(t *testing.T) {
 		{"hit your weekly limit", "You've hit your weekly limit · resets Monday"},
 		{"hit your opus limit", "You've hit your Opus limit · resets in 3 hours"},
 		{"per-model-tier banner", "You've reached your Fable 5 limit. Run /usage-credits to continue or switch models with /model."},
+		{"per-model-tier banner, hit wording", "You've hit your Fable limit · resets Jan 3 at 9am (America/Chicago). /model to switch models."},
 		{"usage credits required", "Usage credits are required for this model."},
 	}
 	for _, c := range cases {

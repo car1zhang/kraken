@@ -65,8 +65,10 @@ const (
 // fableBannerRe matches the per-model-tier banner for the Fable tier, with or
 // without a version ("Fable limit", "Fable 5 limit", "Fable 5.1 limit", "Fable 5.2 limit"). The
 // gap is bounded and line-local rather than "no period", since a dotted
-// version would otherwise end the match.
-var fableBannerRe = regexp.MustCompile(`(?i)reached your fable\b[^\n]{0,12}?\blimit`)
+// version would otherwise end the match. Claude Code renders it with either
+// verb: "You've reached your Fable limit. Run /usage-credits …" and "You've
+// hit your Fable limit · resets … /model to switch models.".
+var fableBannerRe = regexp.MustCompile(`(?i)(?:reached|hit) your fable\b[^\n]{0,12}?\blimit`)
 
 // otherWindowBanners are the banners that say a window OTHER than Fable is
 // exhausted — the non-Fable subset of core's usageLimitMarkers (read.go), so a
