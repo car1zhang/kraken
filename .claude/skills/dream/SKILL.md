@@ -395,8 +395,7 @@ nine `grep | head` calls in 27 seconds, three reports never opened. So Coverage 
 report file by name with its size and READ IN FULL or PARTIAL (saying what was skipped)** — and a
 finding may only cite a report listed READ IN FULL, or a PARTIAL one when the finding comes from a
 section the skipped-note names as read (a legitimately partial read of an oversized report must not
-push the pass into mislabelling it FULL). List the reports as you finish reading them,
-before any finding is written; the order is the honest part. **A scout's own READ rows get the same
+push the pass into mislabelling it FULL). **A scout's own READ rows get the same
 treatment: they are claims, not facts, and the aggregate you print inherits whatever they
 inflated.** Three scouts in one measured night claimed "reduced in full" on transcripts their
 sidecars show were touched only by `grep '^\[assistant\]' -A4 | head -80` — twelve files, eighty
