@@ -26,9 +26,14 @@ import (
 // on its own: a repo-scoped item in `<checkout>/.claude/rules/kraken-mm/`,
 // path-scoped to its dir through a `paths:` frontmatter glob so the line is in
 // context exactly when an agent touches that part of the repo, and a
-// universal item in `~/.claude/rules/kraken-mm.md`. The line carries the item
-// id and the verb that opens it, so the title is the hook and `kraken mm show`
-// is the drill-down — agents no longer have to remember to pull.
+// universal item in an unscoped `universal.md` beside them, in cell worktrees
+// alone. The line carries the item id and the verb that opens it, so the title
+// is the hook and `kraken mm show` is the drill-down — agents no longer have
+// to remember to pull.
+//
+// Nothing is rendered under ~/.claude: that directory is the operator's own
+// Claude Code config and loads into every session on the machine, kraken's or
+// not. The pass removes the `~/.claude/rules/kraken-mm.md` earlier builds kept.
 //
 // The files land in carl's REAL checkouts (the primary under ~/Developer and
 // every live cell worktree of it), so the one rule that shapes this file is
@@ -43,6 +48,10 @@ const mmRulesDir = ".claude/rules/kraken-mm"
 
 // mmExcludeLine is the line MMRenderPass keeps in <primary>/.git/info/exclude.
 const mmExcludeLine = mmRulesDir + "/"
+
+// mmUniversalFile is the repo-relative rules file universal items render into,
+// in cell worktrees only.
+const mmUniversalFile = mmRulesDir + "/universal.md"
 
 // mmRenderInterval throttles MMRenderPass.
 const mmRenderInterval = 60 * time.Second
@@ -75,13 +84,14 @@ func mmLogUnignored(dir, format string, a ...any) {
 }
 
 // mmDirFileName is the per-dir rules-file name: the dir with "/" → "-". A
-// dir whose slug is exactly "index" or "root" takes a "-dir" suffix, because
-// both names are reserved by the files written beside it — index.md is the
-// repo's unscoped index and root.md the repo-root dir's file — and a
-// collision would merge an unscoped file into a path-scoped one.
+// dir whose slug is exactly "index", "root" or "universal" takes a "-dir"
+// suffix, because those names are reserved by the files written beside it —
+// index.md is the repo's unscoped index, root.md the repo-root dir's file and
+// universal.md the universal items — and a collision would merge an unscoped
+// file into a path-scoped one.
 func mmDirFileName(dir string) string {
 	slug := strings.ReplaceAll(dir, "/", "-")
-	if slug == "index" || slug == "root" {
+	if slug == "index" || slug == "root" || slug == "universal" {
 		slug += "-dir"
 	}
 	return slug + ".md"
@@ -93,6 +103,20 @@ func mmDirFileName(dir string) string {
 type MMRender struct {
 	Repos     map[string]map[string]string
 	Universal string
+}
+
+// cellFiles is what a cell worktree of repo gets: the repo's own files plus
+// the universal items. A primary checkout gets Repos[repo] alone, so the
+// operator's own sessions there load no universal items.
+func (r MMRender) cellFiles(repo string) map[string]string {
+	files := make(map[string]string, len(r.Repos[repo])+1)
+	for rel, content := range r.Repos[repo] {
+		files[rel] = content
+	}
+	if r.Universal != "" {
+		files[mmUniversalFile] = r.Universal
+	}
+	return files
 }
 
 // mmIndexHeader opens index.md and the universal file: what the lines are, and
@@ -232,10 +256,10 @@ func mmRenderTitle(it store.MMItem) string {
 }
 
 // MMRenderPass keeps every checkout's rules files in step with the live mental
-// model: the primary checkout of every repo under ~/Developer, every live cell
-// worktree, and the universal file. Throttled to once per mmRenderInterval,
-// stamped before any bail (MMVerifyPass' reason); never under --mirror (the
-// daemon gates it) since it writes into real checkouts.
+// model: the primary checkout of every repo under ~/Developer and every live
+// cell worktree, which also carries the universal items. Throttled to once per
+// mmRenderInterval, stamped before any bail (MMVerifyPass' reason); never under
+// --mirror (the daemon gates it) since it writes into real checkouts.
 //
 // Every candidate checkout is visited, not only repos that have items now:
 // a repo whose last item died still carries the files from the last render,
@@ -257,9 +281,13 @@ func MMRenderPass(st *store.Store, now time.Time) {
 	}
 	render := RenderMMFiles(items)
 
-	var checkouts []string
+	type checkout struct {
+		dir  string
+		cell bool
+	}
+	var checkouts []checkout
 	for _, name := range RepoCandidates() {
-		checkouts = append(checkouts, filepath.Join(repoRoot(), name))
+		checkouts = append(checkouts, checkout{dir: filepath.Join(repoRoot(), name)})
 	}
 	if all, err := loadJobsFromStore(st); err == nil {
 		live := LiveSessions()
@@ -277,7 +305,7 @@ func MMRenderPass(st *store.Store, now time.Time) {
 				continue
 			}
 			if wt := ExistingWorktree(j, repo); wt != "" {
-				checkouts = append(checkouts, wt)
+				checkouts = append(checkouts, checkout{dir: wt, cell: true})
 			}
 		}
 	} else {
@@ -285,20 +313,24 @@ func MMRenderPass(st *store.Store, now time.Time) {
 	}
 
 	changed := map[string]bool{}
-	for _, dir := range checkouts {
-		name := mmCheckoutRepo(dir)
-		c, err := mmSyncCheckout(dir, render.Repos[name])
+	for _, co := range checkouts {
+		name := mmCheckoutRepo(co.dir)
+		files := render.Repos[name]
+		if co.cell {
+			files = render.cellFiles(name)
+		}
+		c, err := mmSyncCheckout(co.dir, files)
 		if err != nil {
-			dlogErr("mm render: %s: %v", dir, err)
+			dlogErr("mm render: %s: %v", co.dir, err)
 		}
 		if c {
 			changed[name] = true
 		}
 	}
-	if c, err := mmSyncUniversal(render.Universal); err != nil {
-		dlogErr("mm render: universal: %v", err)
+	if c, err := mmRemoveGlobalFile(); err != nil {
+		dlogErr("mm render: remove %s: %v", mmGlobalPath(), err)
 	} else if c {
-		changed["(universal)"] = true
+		changed["(global file removed)"] = true
 	}
 	if len(changed) > 0 {
 		names := make([]string, 0, len(changed))
@@ -325,14 +357,15 @@ func renderMMIntoWorktree(st *store.Store, repo, wt string) error {
 	if err != nil {
 		return fmt.Errorf("mm render: list items: %w", err)
 	}
-	files := RenderMMFiles(items).Repos[filepath.Base(filepath.Clean(repo))]
+	render := RenderMMFiles(items)
+	name := filepath.Base(filepath.Clean(repo))
 	var firstErr error
 	if fi, serr := os.Stat(repo); serr == nil && fi.IsDir() && filepath.Clean(repo) != filepath.Clean(wt) {
-		if _, err := mmSyncCheckout(repo, files); err != nil {
+		if _, err := mmSyncCheckout(repo, render.Repos[name]); err != nil {
 			firstErr = err
 		}
 	}
-	if _, err := mmSyncCheckout(wt, files); err != nil && firstErr == nil {
+	if _, err := mmSyncCheckout(wt, render.cellFiles(name)); err != nil && firstErr == nil {
 		firstErr = err
 	}
 	return firstErr
@@ -508,35 +541,18 @@ func mmEnsureExclude(dir string) error {
 	return f.Close()
 }
 
-// mmUniversalPath is the user-level rules file universal items render into.
-func mmUniversalPath() string {
+// mmGlobalPath is the user-level rules file earlier builds rendered universal
+// items into.
+func mmGlobalPath() string {
 	return filepath.Join(util.Home(), ".claude", "rules", "kraken-mm.md")
 }
 
-// mmSyncUniversal writes (or, for "", deletes) the universal rules file, by
-// the same byte-compare rule as a checkout's files.
-func mmSyncUniversal(content string) (bool, error) {
-	mmRenderMu.Lock()
-	defer mmRenderMu.Unlock()
-	p := mmUniversalPath()
-	cur, err := os.ReadFile(p)
-	if content == "" {
-		if err != nil {
-			return false, nil
-		}
-		if err := os.Remove(p); err != nil {
-			return false, err
-		}
-		return true, nil
-	}
-	if err == nil && string(cur) == content {
+// mmRemoveGlobalFile deletes the file an earlier build left at mmGlobalPath,
+// reporting whether one was there.
+func mmRemoveGlobalFile() (bool, error) {
+	err := os.Remove(mmGlobalPath())
+	if errors.Is(err, os.ErrNotExist) {
 		return false, nil
 	}
-	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-		return false, err
-	}
-	if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
-		return false, err
-	}
-	return true, nil
+	return err == nil, err
 }
