@@ -685,29 +685,49 @@ func TestCellHealth(t *testing.T) {
 func TestReactivatePrompt(t *testing.T) {
 	t.Setenv("KRAKEN_OPERATOR", "Ada")
 	const reorient = "re-orient text"
-	const rebase = "rebase instruction"
+	const behind = "catch-up instruction"
 	cases := []struct {
 		name       string
 		message    string
-		rebaseNote string
+		behindNote string
 		wantPrompt string
 		wantHas    bool
 	}{
-		{"blank message, no rebase", "", "", "", false},
-		{"blank message, rebase needed", "", rebase, rebase, true},
-		{"message, no rebase", "steer me", "", reorient + "\nsteering from Ada: steer me", true},
-		{"message, rebase needed", "steer me", rebase, rebase + "\n" + reorient + "\nsteering from Ada: steer me", true},
+		{"blank message, not behind", "", "", "", false},
+		{"blank message, behind", "", behind, behind, true},
+		{"message, not behind", "steer me", "", reorient + "\nsteering from Ada: steer me", true},
+		{"message, behind", "steer me", behind, behind + "\n" + reorient + "\nsteering from Ada: steer me", true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			prompt, hasPrompt := reactivatePrompt(reorient, c.message, c.rebaseNote)
+			prompt, hasPrompt := reactivatePrompt(reorient, c.message, c.behindNote)
 			if hasPrompt != c.wantHas {
-				t.Fatalf("reactivatePrompt(%q, %q) hasPrompt = %v, want %v", c.message, c.rebaseNote, hasPrompt, c.wantHas)
+				t.Fatalf("reactivatePrompt(%q, %q) hasPrompt = %v, want %v", c.message, c.behindNote, hasPrompt, c.wantHas)
 			}
 			if prompt != c.wantPrompt {
-				t.Errorf("reactivatePrompt(%q, %q) = %q, want %q", c.message, c.rebaseNote, prompt, c.wantPrompt)
+				t.Errorf("reactivatePrompt(%q, %q) = %q, want %q", c.message, c.behindNote, prompt, c.wantPrompt)
 			}
 		})
+	}
+}
+
+// TestBehindNoteMergesThePushedBranch pins what a reactivated zeus is told
+// about a pushed branch that fell behind: merge the base, never rebase (a
+// rebased pushed branch cannot land without a force-push), and recycle
+// instead only when no unmerged work is left on it.
+func TestBehindNoteMergesThePushedBranch(t *testing.T) {
+	got := behindNoteText("kraken/demo-1", "origin/main")
+	for _, want := range []string{
+		"your branch kraken/demo-1 is behind origin/main.",
+		"git fetch origin && git merge origin/main",
+		"only if its newest PR has merged, none is open and nothing was pushed after that merge, recycle the branch off origin/main",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("behindNoteText missing %q: %q", want, got)
+		}
+	}
+	if strings.Contains(got, "git rebase") {
+		t.Errorf("behindNoteText orders a rebase of a pushed branch: %q", got)
 	}
 }
 
@@ -747,11 +767,11 @@ func TestDoneReorientPRClauseIsConditional(t *testing.T) {
 // TestRecreateFromRemoteMergedBranchFallsBack pins the merged-branch arm
 // against a real git fixture: a remote branch whose every commit is already
 // in base must NOT be recreated from (ok=false, so the caller recycles off
-// base via ensureUsableBranch) and must never earn a rebase note — the
+// base via ensureUsableBranch) and must never earn a behind note — the
 // is-ancestor drift test alone cannot tell merged from behind (post-merge,
-// base is an ancestor of neither), and the note it produced told a
+// base is an ancestor of neither), and the note it produced then told a
 // reactivated zeus to rebase a branch whose PR had already merged, as the
-// ENTIRE prompt when carl attached no steer. The behind and ahead-of-base
+// ENTIRE prompt when no steer was attached. The behind and ahead-of-base
 // cases pin that genuinely-drifted branches still take the remote path.
 func TestRecreateFromRemoteMergedBranchFallsBack(t *testing.T) {
 	gitEnv := append(os.Environ(),
@@ -787,20 +807,20 @@ func TestRecreateFromRemoteMergedBranchFallsBack(t *testing.T) {
 	runIn(repo, "checkout", "-q", "main")
 	runIn(repo, "reset", "-q", "--hard", "origin/main")
 
-	// feature holds a commit main lacks: usable remote, no rebase needed
-	if needsRebase, ok := recreateFromRemote(repo, "feature", "origin/main"); !ok || needsRebase {
-		t.Fatalf("unmerged up-to-date branch: needsRebase=%v ok=%v, want false/true", needsRebase, ok)
+	// feature holds a commit main lacks: usable remote, not behind
+	if isBehind, ok := recreateFromRemote(repo, "feature", "origin/main"); !ok || isBehind {
+		t.Fatalf("unmerged up-to-date branch: isBehind=%v ok=%v, want false/true", isBehind, ok)
 	}
-	// main moves on without feature: genuinely behind, rebase earned
+	// main moves on without feature: genuinely behind, note earned
 	commitFile(origin, "drift.txt")
-	if needsRebase, ok := recreateFromRemote(repo, "feature", "origin/main"); !ok || !needsRebase {
-		t.Fatalf("behind branch: needsRebase=%v ok=%v, want true/true", needsRebase, ok)
+	if isBehind, ok := recreateFromRemote(repo, "feature", "origin/main"); !ok || !isBehind {
+		t.Fatalf("behind branch: isBehind=%v ok=%v, want true/true", isBehind, ok)
 	}
 	// feature merges into main: merged is not behind — fall back to the
-	// recycle path, no rebase note
+	// recycle path, no behind note
 	runIn(origin, "merge", "-q", "--no-ff", "-m", "merge feature", "feature")
-	if needsRebase, ok := recreateFromRemote(repo, "feature", "origin/main"); ok || needsRebase {
-		t.Fatalf("merged branch: needsRebase=%v ok=%v, want false/false", needsRebase, ok)
+	if isBehind, ok := recreateFromRemote(repo, "feature", "origin/main"); ok || isBehind {
+		t.Fatalf("merged branch: isBehind=%v ok=%v, want false/false", isBehind, ok)
 	}
 }
 
