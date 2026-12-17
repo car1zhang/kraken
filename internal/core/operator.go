@@ -464,7 +464,7 @@ func operatorWords(t string, rec operatorLine, login string) (text, form string,
 	}
 	// Reactivation wraps the operator's message under kraken's reorient
 	// text; only what follows the marker is theirs. With no message the
-	// prompt is the rebase note alone (reactivatePrompt, internal/jobs/cell.go).
+	// prompt is the behind note alone (reactivatePrompt, internal/jobs/cell.go).
 	if marker := "\nsteering from " + login + ": "; strings.Contains(t, marker) {
 		t = strings.TrimSpace(t[strings.Index(t, marker)+len(marker):])
 		form = "reactivation"

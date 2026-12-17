@@ -2672,33 +2672,39 @@ func doneReorient(j *Job, branch, branchDesc string) string {
 	return "this job was marked done, but " + Operator() + " has reactivated it for adjustments — it was not truly finished. You are resumed in a fresh cell: same worktree path, on branch " + branch + " " + branchDesc + "." + prTail
 }
 
-// rebaseNoteText is the rebase instruction reactivatePrompt receives as
-// rebaseNote when a recreated branch has drifted behind base. Named so the
-// operator reader's pin (operator_denylist_test.go) drives the real text.
-func rebaseNoteText(branch, base string) string {
-	return "your branch " + branch + " is behind " + base + ". first run: git fetch origin && git rebase " + base + " — resolve any conflicts, verify the build still passes, and report the rebase result. then continue."
+// behindNoteText is the catch-up instruction reactivatePrompt receives as
+// behindNote when a branch recreated from its remote tip has drifted behind
+// base. It asks for a merge: only a branch that resolves on origin gets this
+// note, so a rebase would rewrite pushed commits and need a force-push, which
+// do/SKILL.md step 8 and the daemon's merge-conflict bump both rule out. The
+// merged-PR clause covers the squash-merged branch recreateFromRemote cannot
+// recognise, and it is narrow because a cell branch carries several PRs over
+// a job's life: recycling one with unmerged commits would drop them. Named so the operator reader's pin (operator_denylist_test.go)
+// drives the real text; that reader keys on "your branch " and " is behind ".
+func behindNoteText(branch, base string) string {
+	return "your branch " + branch + " is behind " + base + ". first: check the branch's PRs. only if its newest PR has merged, none is open and nothing was pushed after that merge, recycle the branch off " + base + " (the recycle step in do/SKILL.md's cell section); otherwise run git fetch origin && git merge " + base + " (never a rebase: the branch is already pushed), resolve any conflicts, verify the build still passes, and report the result. then continue."
 }
 
 // reactivatePrompt assembles the resumed claude's prompt from three pure
 // inputs: reorient (the mode-specific re-orientation text — resume vs
-// recreate, done vs not), message (carl's optional steering), and rebaseNote
-// (a rebase instruction, non-empty only in recreate mode when the remote
-// branch has drifted from base). A blank message with no rebase needed means
+// recreate, done vs not), message (the operator's optional steering), and behindNote
+// (behindNoteText, non-empty only in recreate mode when the remote branch has
+// drifted from base). A blank message on a branch that is not behind means
 // promptless resume (hasPrompt=false) — nothing is submitted, the session
-// just comes up idle. A rebase note with a blank message IS the entire
+// just comes up idle. A behind note with a blank message IS the entire
 // prompt, since it's the one thing that must happen before anything else;
 // otherwise it's prepended ahead of the re-orientation text.
-func reactivatePrompt(reorient, message, rebaseNote string) (prompt string, hasPrompt bool) {
-	if rebaseNote == "" && message == "" {
+func reactivatePrompt(reorient, message, behindNote string) (prompt string, hasPrompt bool) {
+	if behindNote == "" && message == "" {
 		return "", false
 	}
-	if rebaseNote == "" {
+	if behindNote == "" {
 		return reorient + "\nsteering from " + Operator() + ": " + message, true
 	}
 	if message == "" {
-		return rebaseNote, true
+		return behindNote, true
 	}
-	return rebaseNote + "\n" + reorient + "\nsteering from " + Operator() + ": " + message, true
+	return behindNote + "\n" + reorient + "\nsteering from " + Operator() + ": " + message, true
 }
 
 // recreateFromRemote checks whether the job's branch still lives on origin
@@ -2710,7 +2716,7 @@ func reactivatePrompt(reorient, message, rebaseNote string) (prompt string, hasP
 // unchanged. The fetch prunes so a branch deleted on origin (the merge
 // button's usual cleanup) stops resolving here instead of surviving as a
 // stale tracking ref that reads like a live remote.
-func recreateFromRemote(repo, branch, base string) (needsRebase bool, ok bool) {
+func recreateFromRemote(repo, branch, base string) (isBehind bool, ok bool) {
 	if err := exec.Command("git", "-C", repo, "fetch", "--prune", "origin").Run(); err != nil {
 		return false, false
 	}
@@ -2728,15 +2734,13 @@ func recreateFromRemote(repo, branch, base string) (needsRebase bool, ok bool) {
 	// A remote tip fully contained in base is a MERGED branch: it preserves
 	// nothing base lacks, and the drift test below cannot tell merged from
 	// behind (after a merge commit, base is an ancestor of neither), so
-	// every merged-PR branch would earn the rebase instruction — telling a
-	// reactivated zeus to rebase onto a base its commits are already in,
-	// which replays them; and in the no-steer case that false instruction
-	// is the ENTIRE prompt (see reactivatePrompt), with nothing to
-	// contradict it. Merged ⇒ fall back to ensureUsableBranch, whose
+	// every merged-PR branch would earn the behind note, which is the ENTIRE
+	// prompt when there is no steer (see reactivatePrompt) and would leave
+	// the recycle to the agent. Merged ⇒ fall back to ensureUsableBranch, whose
 	// recycle-off-base logic is built for exactly this state. Ancestry sees
 	// merge-commit and fast-forward merges only: a SQUASH- or rebase-merged
 	// tip is not an ancestor of base and still takes the remote path with a
-	// rebase note — the same blind spot ensureUsableBranch has always had —
+	// behind note — the same blind spot ensureUsableBranch has always had —
 	// though the pruning fetch above closes the common case where the
 	// repo's delete-branch-on-merge setting is on: the squash-merged branch
 	// stops resolving here at all. (The prune's own trade: a branch deleted
@@ -2746,8 +2750,8 @@ func recreateFromRemote(repo, branch, base string) (needsRebase bool, ok bool) {
 	if exec.Command("git", "-C", repo, "merge-base", "--is-ancestor", remoteRef, base).Run() == nil {
 		return false, false
 	}
-	needsRebase = exec.Command("git", "-C", repo, "merge-base", "--is-ancestor", base, remoteRef).Run() != nil
-	return needsRebase, true
+	isBehind = exec.Command("git", "-C", repo, "merge-base", "--is-ancestor", base, remoteRef).Run() != nil
+	return isBehind, true
 }
 
 // ReactivateJob resurrects a job into its original zeus session. For a done
@@ -2758,13 +2762,14 @@ func recreateFromRemote(repo, branch, base string) (needsRebase bool, ok bool) {
 // so pushed work is never silently dropped for a locally-reset one; a
 // branch with no usable remote path — never pushed, origin unreachable,
 // local ahead of remote, or a tip already merged into base — falls back to
-// ensureUsableBranch's reset-or-rename. A remote branch that has drifted behind base earns a
-// rebase instruction in the resumed prompt. For a started job whose cell
+// ensureUsableBranch's reset-or-rename. A remote branch that has drifted
+// behind base earns a merge instruction in the resumed prompt
+// (behindNoteText). For a started job whose cell
 // died mid-run with its worktree intact: the existing worktree — dirty files
 // and all — is reused in place, so the one recovery path that preserves WIP
 // is also the one-command one. session overrides the recorded id
 // (hand-rescue for jobs done before kraken stamped session ids); message
-// rides along as carl's steering. A blank message (and no rebase needed)
+// rides along as the operator's steering. A blank message (and no behind note)
 // resumes the session promptless — nothing is submitted, it just comes up
 // idle.
 func ReactivateJob(j *Job, session, message string) error {
@@ -2859,7 +2864,7 @@ func ReactivateJob(j *Job, session, message string) error {
 	// spawn must not pay for a usage snapshot read, a keychain probe or a
 	// binding write
 	bindGate(j, "reactivate "+j.Slug)
-	var reorient, rebaseNote string
+	var reorient, behindNote string
 	if mode == "resume" {
 		reorient = "your cell died mid-run (the tmux session was lost), and " + Operator() + " has reactivated it. Your worktree is EXACTLY as you left it — uncommitted changes preserved, branch " + CellBranch(j) + " untouched. Re-orient with git status and the job's mid-run log, then continue the job from where it stopped."
 	} else {
@@ -2870,14 +2875,14 @@ func ReactivateJob(j *Job, session, message string) error {
 		branch := CellBranch(j)
 		var branchFlag, startPoint string
 		fromRemote := false
-		if needsRebase, ok := recreateFromRemote(repo, branch, base); ok {
+		if isBehind, ok := recreateFromRemote(repo, branch, base); ok {
 			fromRemote = true
 			// carl pushed this branch before the cell was lost — recreate off
 			// the remote tip so that work is never silently dropped for a
 			// locally-reset branch
 			branchFlag, startPoint = "-B", "origin/"+branch
-			if needsRebase {
-				rebaseNote = rebaseNoteText(branch, base)
+			if isBehind {
+				behindNote = behindNoteText(branch, base)
 			}
 		} else {
 			// no usable remote path (never pushed, origin unreachable, local
@@ -2947,7 +2952,7 @@ func ReactivateJob(j *Job, session, message string) error {
 	if err := renderMMIntoWorktree(ActiveStore(), repo, wt); err != nil {
 		dlogErr("%s: mm render into worktree: %v", j.Slug, err)
 	}
-	prompt, hasPrompt := reactivatePrompt(reorient, message, rebaseNote)
+	prompt, hasPrompt := reactivatePrompt(reorient, message, behindNote)
 	if !hasPrompt {
 		prompt = "" // spawnCommand omits an empty prompt entirely
 	}
