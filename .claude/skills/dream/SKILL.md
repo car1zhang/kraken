@@ -525,7 +525,7 @@ Write `00-dream-report.md` into the artifacts dir. Like every md artifact, it op
 | Shipped | Each change, the evidence behind it, and its PR. Then the night's byte total for the skills and the brief (before, after), and one line saying why if it grew. |
 | Judgment calls | Everything shipped below the two-sighting default, and why. An empty section on a night that shipped several changes means you are not naming your own judgment. |
 | Watching | Newly watched facts, and what changed on existing ones — the watch overlay is not committed, so this is the only place its movement is visible. |
-| Owed human actions | Every action only {{operator}} can take — a credential rotation, an external revoke — still outstanding, each with its watch row id, re-raised EVERY night until it is done. Done means {{operator}}'s `fine` verdict on that row, or the row's evidence recording who performed the action — then unwatch it; never unwatch a row while its action is still owed, and never write the verdict yourself. The watch row is what makes an owed action durable; this report and the closing line are the only channel that re-SURFACES it, and one live credential's rotation, named in a closing line but not re-raised by the next pass, ceased to exist for two nights while the value stayed live. |
+| Owed human actions | Every action only {{operator}} can take — a credential rotation, an external revoke — still outstanding, each with its watch row id, re-raised EVERY night until it is done. Done means {{operator}}'s `fine` verdict on that row, or the row's evidence recording who performed the action — then unwatch it; never unwatch a row while its action is still owed, and never write the verdict yourself. The watch row is what makes an owed action durable; this report is the only channel that re-SURFACES it every night (the closing line names only new and changed rows and counts the rest), and one live credential's rotation, named in a closing line but not re-raised by the next pass, ceased to exist for two nights while the value stayed live. |
 | Removal trials | Tonight's nominations with their watch row ids, out-of-date stamps first and unstamped incident rules after, then each trial that ended: removed (with its PR and the evidence or verdict) or kept. A count of the nominations still standing. |
 | Your prompting | The prompting feedback, quoted. |
 | Seen, not actionable | One line each, capped around ten. It is what distinguishes a quiet night from a blind one. |
@@ -558,16 +558,19 @@ specific, and it is the only place the cell's real paths appear:
 
   `dream swept: <set root>/00-dream-report.md (N shipped, M watching, K transcripts)`
 
-  followed by the PR urls if any, then one clause per still-owed human action from the report's Owed
-  section, and STOP (end the turn). The three counts are DEFINED, not chosen per night — the retired
-  /graph job's closing line ran three conventions in three nights before its counts were pinned, and this line had
-  started the same drift (one pass counted only its new rows as "watching"): **N is PRs this pass
+  followed by the PR urls if any, then one clause per Owed row that is new tonight or whose facts
+  changed tonight (a new exposure, a partial fix, a changed deadline; re-checking or folding a row
+  that is simply still outstanding is not a change), then `+C carried, in the report's Owed section`,
+  where C is the number of Owed rows given no clause, and STOP (end the turn). The board shows this
+  line as a status, and one clause for each of several dozen owed rows is a line nobody reads; the
+  report's Owed section still re-raises every row (measured 2026-12-19, claude-fable-5-2). The three
+  counts are DEFINED, not chosen per night: **N is PRs this pass
   OPENED** (opened, not merged), **M is watch rows this pass WROTE** — new adds, folds onto existing
   rows, and overlay updates, each row counted once — and **K is the digest envelope's `scanned`
   count**, minus any sessions you set aside as wholly post-ceiling (name that subtraction in
   Coverage when it is non-zero) — and when the envelope's `truncated` is non-zero, say so beside it
   (`K transcripts, T partial`): a partial scan must never be silent.
-  Use `0` where a count is zero — never omit the clause. Kraken derives blocked from your
+  Use `0` where a count is zero; never omit a count. Kraken derives blocked from your
   silence and shows your last words on the board.
 - Never declare the job done — accepting is {{operator}}'s move, never yours.
 - `solo: true` on the job means no subagents at all: run the mechanical pass and read what you can
