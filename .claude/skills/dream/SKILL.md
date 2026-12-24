@@ -554,7 +554,9 @@ specific, and it is the only place the cell's real paths appear:
   repo — they still write their own findings to the scratch path you give them. The crew rules in
   the brief govern any agent that changes the repo.
 - **Never `open`** (there is no browser in a cell).
-- **The phase ends with one line, then you stop.** Say exactly:
+- **The phase ends with a headline sentence and the closing line, then you stop.** Open the final message
+  with the report's opening one-liner: the first sentence is all {{operator}} reads of it
+  (measured 2026-12-24, claude-fable-5-2). Then say exactly:
 
   `dream swept: <set root>/00-dream-report.md (N shipped, M watching, K transcripts)`
 
