@@ -58,6 +58,12 @@ func readUsageSnapshotFrom(path string) (core.UsageSnapshot, bool) {
 // wins outright. Rows only in prev (a pool slot that's gone) are dropped —
 // fresh's shape is authoritative for which accounts exist. Current is
 // stamped here, the single place it's set, off Slug alone.
+//
+// A reauth verdict is carried the same way. Only the token endpoint's
+// invalid_grant sets Reauth, so a fetch made while the machine is offline
+// fails as a plain error and would otherwise clear the flag on a seat whose
+// login is still dead; with its last-known windows carried over, that seat
+// then passes the bind gates. The verdict holds until a fetch succeeds.
 func mergeUsage(prev core.UsageSnapshot, fresh []core.AccountUsage, now int64) core.UsageSnapshot {
 	prevBySlug := make(map[string]core.AccountUsage, len(prev.Accounts))
 	for _, a := range prev.Accounts {
@@ -67,6 +73,10 @@ func mergeUsage(prev core.UsageSnapshot, fresh []core.AccountUsage, now int64) c
 	accounts := make([]core.AccountUsage, len(fresh))
 	for i, row := range fresh {
 		if row.Session == nil && row.Weekly == nil {
+			if p, ok := prevBySlug[row.Slug]; ok && p.Reauth && row.Error != "" && !row.Reauth && !row.NoCreds {
+				row.Reauth = true
+				row.Error = p.Error
+			}
 			if p, ok := prevBySlug[row.Slug]; ok && (p.Session != nil || p.Weekly != nil) {
 				row.Session, row.Weekly, row.Models, row.FetchedAt = p.Session, p.Weekly, p.Models, p.FetchedAt
 				row.Stale = true
