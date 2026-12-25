@@ -216,11 +216,14 @@ func TestMergeUsageReauthClearsOnSuccessAndNeverInvents(t *testing.T) {
 		{Slug: "slot-a", Session: window(10), FetchedAt: 100, Reauth: true, Error: "token refresh failed (reauth required)"},
 		{Slug: "slot-b", Session: window(10), FetchedAt: 100},
 		{Slug: "slot-c", Session: window(10), FetchedAt: 100, Reauth: true, Error: "token refresh failed (reauth required)"},
+		{Slug: "slot-d", Session: window(10), FetchedAt: 100, Reauth: true, Error: "token refresh failed (reauth required)"},
 	}}
 	fresh := []core.AccountUsage{
 		{Slug: "slot-a", Session: window(30), Weekly: window(40), FetchedAt: 200},
 		{Slug: "slot-b", Error: "token refresh failed: network error"},
 		{Slug: "slot-c", NoCreds: true},
+		// a fetch that answered with no windows and no error still succeeded
+		{Slug: "slot-d"},
 	}
 	got := mergeUsage(prev, fresh, 999).Accounts
 	if got[0].Reauth || got[0].Error != "" {
@@ -231,5 +234,8 @@ func TestMergeUsageReauthClearsOnSuccessAndNeverInvents(t *testing.T) {
 	}
 	if got[2].Reauth || !got[2].NoCreds {
 		t.Fatalf("a no-creds row took a reauth verdict: %+v", got[2])
+	}
+	if got[3].Reauth {
+		t.Fatalf("an error-free fetch kept the reauth verdict: %+v", got[3])
 	}
 }

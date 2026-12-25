@@ -59,8 +59,8 @@ func readUsageSnapshotFrom(path string) (core.UsageSnapshot, bool) {
 // fresh's shape is authoritative for which accounts exist. Current is
 // stamped here, the single place it's set, off Slug alone.
 //
-// A reauth verdict is carried the same way. Only the token endpoint's
-// invalid_grant sets Reauth, so a fetch made while the machine is offline
+// A reauth verdict is carried the same way. Only a permanent refusal from
+// the token endpoint sets Reauth, so a fetch made while the machine is offline
 // fails as a plain error and would otherwise clear the flag on a seat whose
 // login is still dead; with its last-known windows carried over, that seat
 // then passes the bind gates. The verdict holds until a fetch succeeds.
