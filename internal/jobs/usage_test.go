@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+	"time"
 
 	"kraken/internal/core"
 )
@@ -182,5 +183,59 @@ func TestWriteUsageSnapshotAtomicAndPerms(t *testing.T) {
 	got, ok := readUsageSnapshotFrom(path)
 	if !ok || !reflect.DeepEqual(got, snap) {
 		t.Fatalf("round-trip = %+v, %v, want %+v, true", got, ok, snap)
+	}
+}
+
+// A seat whose login is dead must not read as healthy again just because
+// one fetch failed for another reason (the machine was offline): the reauth
+// verdict rides the merge until a fetch succeeds.
+func TestMergeUsageCarriesReauthAcrossTransientFailure(t *testing.T) {
+	prev := core.UsageSnapshot{Accounts: []core.AccountUsage{
+		{Slug: "slot-a", Email: "a@x.com", Session: window(10), Weekly: window(20), FetchedAt: 100,
+			Stale: true, Reauth: true, Error: "token refresh failed (reauth required)"},
+	}}
+	fresh := []core.AccountUsage{
+		{Slug: "slot-a", Email: "a@x.com", Error: "token refresh failed: network error"},
+	}
+	got := mergeUsage(prev, fresh, 999).Accounts[0]
+	if !got.Reauth || got.Error != "token refresh failed (reauth required)" {
+		t.Fatalf("reauth verdict lost on a transient failure: %+v", got)
+	}
+	if !got.Stale || got.Session == nil {
+		t.Fatalf("last-known windows not carried: %+v", got)
+	}
+	// and the seat stays out of the bind candidates
+	snap := core.UsageSnapshot{Accounts: []core.AccountUsage{got}}
+	if slug, _, reason := decideBind(snap, nil, "auto", "", "", nil, time.Unix(0, 0)); slug != "" {
+		t.Fatalf("decideBind picked a reauth seat %q (%s)", slug, reason)
+	}
+}
+
+func TestMergeUsageReauthClearsOnSuccessAndNeverInvents(t *testing.T) {
+	prev := core.UsageSnapshot{Accounts: []core.AccountUsage{
+		{Slug: "slot-a", Session: window(10), FetchedAt: 100, Reauth: true, Error: "token refresh failed (reauth required)"},
+		{Slug: "slot-b", Session: window(10), FetchedAt: 100},
+		{Slug: "slot-c", Session: window(10), FetchedAt: 100, Reauth: true, Error: "token refresh failed (reauth required)"},
+		{Slug: "slot-d", Session: window(10), FetchedAt: 100, Reauth: true, Error: "token refresh failed (reauth required)"},
+	}}
+	fresh := []core.AccountUsage{
+		{Slug: "slot-a", Session: window(30), Weekly: window(40), FetchedAt: 200},
+		{Slug: "slot-b", Error: "token refresh failed: network error"},
+		{Slug: "slot-c", NoCreds: true},
+		// a fetch that answered with no windows and no error still succeeded
+		{Slug: "slot-d"},
+	}
+	got := mergeUsage(prev, fresh, 999).Accounts
+	if got[0].Reauth || got[0].Error != "" {
+		t.Fatalf("a successful fetch kept the reauth verdict: %+v", got[0])
+	}
+	if got[1].Reauth || got[1].Error != "token refresh failed: network error" {
+		t.Fatalf("a healthy seat's transient failure became reauth: %+v", got[1])
+	}
+	if got[2].Reauth || !got[2].NoCreds {
+		t.Fatalf("a no-creds row took a reauth verdict: %+v", got[2])
+	}
+	if got[3].Reauth {
+		t.Fatalf("an error-free fetch kept the reauth verdict: %+v", got[3])
 	}
 }
