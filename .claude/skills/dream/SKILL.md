@@ -446,6 +446,8 @@ own report format rather than merely disobeying a paragraph. Cite the source you
 invented to satisfy the format is worse than none, in the one document whose whole value is that its
 evidence is real.
 
+**An item a scout lists as owed or open is carried or named as dropped.** That means any action nobody has taken and any question nobody has answered. An action only {{operator}} can take goes into Owed human actions with its watch row id. Anything else worth keeping goes where its kind belongs: Shipped, Watching or Your prompting. The rest go into Seen, not actionable with the reason each was left out, and the items dropped from one scout share a line so the section keeps its cap. No later pass is told to read a scout's file, so an item missing from the report is lost with nothing to show a decision was made. (measured 2026-12-26, claude-fable-5-2)
+
 Scouts exist to find what counting cannot:
 
 | | |
