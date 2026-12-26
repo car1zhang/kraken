@@ -490,7 +490,7 @@ branch recycles after each merge, so several narrow PRs from one night cost noth
 
 ## Stamps, removal trials and size
 
-Every rule this pass adds to a skill or to zeus' brief (`internal/jobs/crew.go`), and every rule it rewrites, ends with a short parenthesis giving the date it was measured and the model id it was measured on: `(measured 2026-12-09, claude-fable-5-2)`, with that night's date and model. The model is the one the evidence ran on, read from the `message.model` of the sessions the finding came from, not the model you run on. The stamp replaces the incident story: the rule says what to do and why, and the incident that measured it goes in the report, where it can be quoted in full.
+Every rule this pass adds to a skill or to zeus' brief (`internal/jobs/crew.go`), and every rule it rewrites, ends with a short parenthesis giving the date it was measured and the model id it was measured on: `(measured <date>, <model id>)`, with that night's date as YYYY-MM-DD and the full model id; the format is shown with placeholders so that a scan for real stamps never counts it. The model is the one the evidence ran on, read from the `message.model` of the sessions the finding came from, not the model you run on. The stamp replaces the incident story: the rule says what to do and why, and the incident that measured it goes in the report, where it can be quoted in full. (measured 2026-12-26, claude-fable-5-2)
 
 Rules written for a model that is no longer running are the ones most likely to have stopped earning their place, so each night you also look for rules to delete.
 
