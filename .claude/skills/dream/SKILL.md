@@ -446,6 +446,8 @@ own report format rather than merely disobeying a paragraph. Cite the source you
 invented to satisfy the format is worse than none, in the one document whose whole value is that its
 evidence is real.
 
+**An item a scout lists as owed or open is carried or named as dropped.** Each one goes into the report's Owed section with a watch row, or into Seen, not actionable with a clause saying why it was left out. The next pass reads the report and never last night's scout files, so an item in neither place is lost with nothing to show a decision was made. (measured 2026-12-26, claude-fable-5-2)
+
 Scouts exist to find what counting cannot:
 
 | | |
