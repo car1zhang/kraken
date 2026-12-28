@@ -341,17 +341,14 @@ Bash calls earned"). Every one of those premises was false, several of them arti
 very file warns scouts about, and each cost its scout calls to disprove before it could start. The
 authority is what makes it expensive: a scout distrusts the digest because the brief told it to, and
 trusts the BRIEF, which nothing told it to distrust. Two rules follow. Every counter you quote into a
-brief is a hypothesis — write it as "the digest reports X; verify before building on it". One
-counter has now minted the same false finding two nights running: `Lines` counts TIMESTAMPED
-records inside the window — roughly half of a transcript's physical lines carry no parseable
-timestamp and are excluded — so quoted into a brief as "N lines" it reads as stale the moment the
-scout line-counts the file, and a 719-vs-1,112 "staleness" diagnosis was corroborated and shipped
-as a finding while the refutation sat in the field's own doc comment. Brief it as "N timestamped
-in-window records — about half a transcript's lines carry no timestamp, so `wc -l` reads at least
-double, and more when the window starts inside the file", never "N lines": a label that drops
-TIMESTAMPED sends the verifying scout to a record
-count that is ~2N even when the window covers the whole file, which re-derives the exact false
-finding. And phrase
+brief is a hypothesis — write it as "the digest reports X; verify before building on it".
+`Lines` counts TIMESTAMPED records inside the window, and a transcript's physical lines outnumber
+them: about double in a lead's or teammate's session file, about 1.2 times in a
+`subagents/agent-*.jsonl` sidecar, and more in either when the window starts inside the file.
+Brief it as "N timestamped in-window records; `wc -l` reads higher, about 2N for a session file
+and about 1.2N for a sidecar", never "N lines" and never "at least double": a scout that
+line-counts the file against a bare N, or against a ratio the file does not have, reads a
+complete transcript as stale or truncated (measured 2026-12-28, claude-fable-5-2 and claude-opus-5-6). And phrase
 an anomaly as a question, not as a claim: "say what that shape means" got a scout to reject the
 implied reading and find the real cause, where "confirm that X" would have got X. The same sentence
 pasted into every brief is its own defect — when you suspect a cross-cutting cause, investigate it
