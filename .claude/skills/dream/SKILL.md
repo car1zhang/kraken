@@ -58,6 +58,13 @@ night and teaches them the loop does not listen.
 
 1. **{{operator}}'s verdicts and comments** on watched observations, and **open dream PRs**. Both are suppression:
    a rule already in flight must not be re-proposed, and an observation they have ruled on is already decided.
+   Counting the open PRs or reading their titles does not show what is in flight. Before drafting an
+   edit, save every open PR's diff to scratch (`gh pr diff <n>`) and grep the whole diff, context
+   lines included, for a short phrase from each line around the edit: a PR that only adds lines
+   shows the existing paragraph as context. Read each hit. When an open PR already makes the same
+   change, watch the finding and name that PR in the report in place of opening another. When it
+   changes the same paragraph for another reason, name it in the new PR's body.
+   (measured 2026-12-29, claude-fable-5-2)
 2. **The rest of the watch overlay** — what previous nights are still watching. A row whose state
    reads `shipped` is a CLAIM, not a settled fact: before letting it suppress a fresh sighting,
    verify the fix actually landed — a `pr_url` that points at a MERGED change covering the
