@@ -245,9 +245,10 @@ of the identifiers and the credential it was tracing copied all of them into a n
 the next night's `reduce` carried them into that pass's staged views: the dream pass had become the
 propagator its own evidence rule warns about, and nothing in the brief had said otherwise. And
 the brief carries a short **already-established list** — the known cross-cutting costs and facts
-from the watch store and {{operator}}'s mental model (`kraken mm get --q "<subject>"`, then `kraken mm show <id>`) that touch this scout's assignment — marked "measure, don't
-re-derive": six scouts in one night each independently re-derived from raw a cost kraken's memory
-already held, because nothing in any brief said what was already known.
+from the watch store and {{operator}}'s mental model (`kraken mm get --q "<word>"`, then `kraken mm show <id>`; `--q` is one
+case-insensitive substring, so several words match only as that exact phrase: query one distinctive
+word per subject) that touch this scout's assignment — marked "measure, don't re-derive", or scouts
+re-derive from raw what kraken already holds (measured 2026-12-29, claude-fable-5-2).
 
 **The scouts** are one subagent per transcript, each reading that session's reduced view plus its
 digest. They are read-only exploration — they change nothing in the repo and judge nothing — so they are
