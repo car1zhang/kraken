@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"kraken/internal/core"
+	"kraken/internal/jobs"
 	"kraken/internal/util"
 )
 
@@ -890,9 +891,10 @@ func cellSlugFromPath(dir string) string {
 // --- the mind runs' verbs (schema v39) ---
 
 // mmReplayTimeout is how long `kraken mm replay` waits: the route runs the
-// model synchronously under jobs.MindRunTimeout (10 minutes), so the client
-// outlasts it by a minute to print the server's own answer, timeout included.
-const mmReplayTimeout = 11 * time.Minute
+// model synchronously under jobs.MindRunTimeout, so the client outlasts it
+// by a minute to print the server's own answer, timeout included. It is
+// derived and not a second number, so the two cannot drift apart.
+func mmReplayTimeout() time.Duration { return jobs.MindRunTimeout + time.Minute }
 
 // mmParseOpts walks args for the verb's flags. valued names take a value
 // (`--job x` or `--job=x`), bools take none; anything else, a missing value
@@ -1028,7 +1030,7 @@ func runMMReplay(args []string) ([]byte, error) {
 		return nil, err
 	}
 	_, write := opts["--write"]
-	return qfPostWith("/api/mm/replay", map[string]any{"id": id, "write": write}, nil, mmReplayTimeout)
+	return qfPostWith("/api/mm/replay", map[string]any{"id": id, "write": write}, nil, mmReplayTimeout())
 }
 
 // runMMEvidence is `evidence --since <ms> [--until <ms>]`: one GET, the
