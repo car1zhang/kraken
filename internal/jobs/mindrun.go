@@ -55,7 +55,7 @@ import (
 //  2. store the bundle (gzipped) and its manifest BEFORE anything else, so a
 //     crash later still leaves the record of what was read;
 //  3. start claude with no tools, the mind skill as its system prompt and the
-//     bundle on stdin, under a 10-minute deadline;
+//     bundle on stdin, under MindRunTimeout;
 //  4. store the raw answer, then parse it;
 //  5. apply the answer's operations to the mental model (ApplyMindOps) —
 //     kraken applies them, the model never writes anything;
@@ -78,8 +78,13 @@ import (
 // operator dropped, and the per-run cap are all decided here, in one function.
 
 // MindRunTimeout is the deadline one run's child process gets; past it the
-// child is killed and the run fails with a note starting "timed out".
-var MindRunTimeout = 10 * time.Minute
+// child is killed and the run fails with a note starting "timed out". A run
+// is one request and lasts as long as its answer: the judge writes several
+// tens of thousands of output tokens, reasoning included, over a window that
+// holds a week of prompts, which takes most of twenty minutes. A deadline
+// shorter than that fails the run, the daily watermark rewinds, and the next
+// day's window is the same one with a day added, so it can never finish.
+var MindRunTimeout = 30 * time.Minute
 
 // MindBundleRetention is how long a run's bundle bytes are kept. Older
 // bundles are pruned by the nightly backup pass; rows, manifests and answers
