@@ -265,8 +265,8 @@ func AskArgv(j *Job, t store.Thread, from ThreadOrigin, resume bool) (argv []str
 	if env == nil {
 		env = os.Environ()
 	}
-	if j.AccountSlug != "" && j.Agent != "codex" {
-		env = append(env, "CLAUDE_SECURESTORAGE_CONFIG_DIR="+slotDir(j.AccountSlug))
+	if dir := claudeSeatDir(j); dir != "" {
+		env = append(env, "CLAUDE_SECURESTORAGE_CONFIG_DIR="+dir)
 	}
 	return argv, cwd, env, nil
 }

@@ -665,8 +665,9 @@ func zeusModel(j *Job) string {
 // when the account the cell bills has its Fable window spent while session,
 // weekly and Opus still have room. The account is cellAccountEmail's — the
 // job's binding when it has one, which bindAccount stamps before either spawn
-// path reaches here, else the machine's main identity — so the row consulted
-// is the one the process is about to resolve credentials for.
+// path reaches here, else the machine's main identity, and main's too when the
+// bound seat is marked logged out (claudeSeatDir) — so the row consulted is
+// the one the process is about to resolve credentials for.
 //
 // The answer is memoized on the Job for the length of one spawn chain: the
 // argv (zeusSpawnArgv) and the brief's "kraken spawned you on" line
@@ -682,9 +683,13 @@ func zeusLaunchModel(j *Job) string {
 		return j.launchModel
 	}
 	configured := zeusModel(j)
-	model := spawnModel(configured, launchAccount(cellAccountEmail(j)), time.Now())
+	email := cellAccountEmail(j)
+	if j.AccountSlug != "" && claudeSeatDir(j) == "" {
+		email = mainIdentityEmail() // the seat is logged out, so this launch bills main
+	}
+	model := spawnModel(configured, launchAccount(email), time.Now())
 	if model != configured {
-		dlogEvent("info", "spawn-model-fallback", "%s: %s has its Fable window spent with room on Opus — spawning zeus on %s instead of %s", j.Slug, cellAccountEmail(j), model, configured)
+		dlogEvent("info", "spawn-model-fallback", "%s: %s has its Fable window spent with room on Opus — spawning zeus on %s instead of %s", j.Slug, email, model, configured)
 	}
 	j.launchModel = model
 	return model
@@ -821,9 +826,10 @@ func stagedCommand(argv []string, inputs ...spawnInput) (string, error) {
 // prompt is appended after the brief flag.
 //
 // It is also the single delivery point for the job's account binding
-// (accountEnvPrefix, binding.go): a bound job's command begins with the
-// CLAUDE_SECURESTORAGE_CONFIG_DIR assignment, so the slot the job is bound to
-// is the credential every claude the cell goes on to start resolves. All
+// (accountEnvPrefix, binding.go): unless its seat is marked logged out, a
+// bound job's command begins with the CLAUDE_SECURESTORAGE_CONFIG_DIR
+// assignment, so the slot the job is bound to is the credential every claude
+// the cell goes on to start resolves. All
 // three zeus spawns build through here — StartCell, ReactivateJob and the
 // limit rescue's respawn — which is why there is no second place to keep in
 // step; threadSpawnCommand (thread.go) applies the identical rule for a side
@@ -840,7 +846,11 @@ func spawnCommand(j *Job, argv []string, brief, prompt string) (string, error) {
 	// from the argv itself so the stamp can never say a tier the pane was not
 	// given
 	stampZeusModel(j, argv)
-	return accountEnvPrefix(j) + cmd, nil
+	prefix := accountEnvPrefix(j)
+	if prefix == "" && j.AccountSlug != "" && j.Agent != "codex" {
+		dlogEvent("info", "bind-skipped", "%s: account %q is marked logged out in the usage snapshot — the cell runs on the machine's main login", j.Slug, j.AccountSlug)
+	}
+	return prefix + cmd, nil
 }
 
 // withJobSlugEnv adds the job-slug assignment (jobSlugEnvPrefix) to a claude
