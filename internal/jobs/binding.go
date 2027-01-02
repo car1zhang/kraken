@@ -668,8 +668,37 @@ func accountEnvPrefix(j *Job) string {
 		}
 		return "CODEX_HOME='" + shellSingleQuote(dir) + "' "
 	}
-	dir := slotDir(j.AccountSlug)
+	dir := claudeSeatDir(j)
+	if dir == "" {
+		return ""
+	}
 	return "CLAUDE_SECURESTORAGE_CONFIG_DIR='" + shellSingleQuote(dir) + "' "
+}
+
+// claudeSeatDir is the pool slot a claude process for j is launched on, or ""
+// for the machine's main login. It is "" for an unbound job and for a bound
+// job whose seat the usage snapshot marks reauth or no-creds: a process
+// pointed at a logged-out seat comes up logged out, and bindAccount leaves a
+// stamp in place when it finds nothing to pick, so a reactivated job can carry
+// one. A slot disabled with a .disabled marker is reported as no-creds too, so
+// it is left the same way. The stamp itself is kept, as the codex arm keeps
+// its own, so the first launch after a usage pass finds the seat logged in
+// goes back to it. A seat with no row, or no snapshot at all, is trusted: only
+// a positive verdict drops the binding. Every claude launch that delivers a
+// binding asks here (the shell prefix above, MindArgv, AskArgv), so they all
+// apply the same rule.
+func claudeSeatDir(j *Job) string {
+	if j == nil || j.AccountSlug == "" || j.Agent == "codex" {
+		return ""
+	}
+	if snap, ok := ReadUsageSnapshot(); ok {
+		for _, a := range snap.Accounts {
+			if a.Slug == j.AccountSlug && (a.Reauth || a.NoCreds) {
+				return ""
+			}
+		}
+	}
+	return slotDir(j.AccountSlug)
 }
 
 // shellSingleQuote escapes what goes INSIDE a pair of single quotes: each
